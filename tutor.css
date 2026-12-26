@@ -321,8 +321,28 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff;
 }
 .cumprido .marca { border-color: var(--verde); background: var(--verde); animation: pulsar 0.45s; &::after { content: "✓"; } }
 
-.dicas { display: grid; gap: 8px; padding: 0; list-style: none; &:empty { display: none; } }
-.dicas li { padding: 12px 14px; border-radius: 11px; background: var(--sol-claro); }
+.dicas { display: grid; gap: 10px; padding: 0; list-style: none; counter-reset: dica; &:empty { display: none; } }
+.dicas li {
+    counter-increment: dica;
+    padding: 12px 14px;
+    border: 2px solid var(--sol);
+    border-left-width: 6px;
+    border-radius: 12px;
+    background: var(--sol-claro);
+    box-shadow: 0 2px 8px rgb(255 176 32 / 0.16);
+    animation: entrar-dica 0.35s ease-out;
+
+    &::before {
+        content: "Dica " counter(dica);
+        display: block;
+        margin-bottom: 4px;
+        color: #7a4b00;
+        font-size: 0.78rem;
+        font-weight: 750;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+}
 .dicas code { background: #ffe2a3; color: #5e3a00; }
 
 /* ---------- Listas de etapas, diploma e problemas ---------- */
@@ -455,6 +475,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff;
 @keyframes pulsar { 40% { scale: 1.12; } }
 @keyframes tremer { 25% { translate: -4px 0; } 75% { translate: 4px 0; } }
 @keyframes chamar { 50% { box-shadow: 0 0 0 6px rgb(255 176 32 / 0.35); } }
+@keyframes entrar-dica { from { opacity: 0; translate: 0 6px; } to { opacity: 1; translate: 0 0; } }
 
 @media (max-width: 860px) {
     body { display: block; height: auto; }

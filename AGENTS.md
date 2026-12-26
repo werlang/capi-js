@@ -57,7 +57,7 @@ Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
 - **Etapa:** `id` único (estável após publicação), `titulo`, `aprende`, `fala`, `vitoria`, ao menos `blocos` ou `objetivos`.
 - **Etapa com objetivos:** exige `solucao` e `dicas` não vazio; cada objetivo exige `id`, `texto` e **exatamente um** entre `padrao` (regex) ou verificação no `roteiro` (que exige `erro`).
 - **Ajudas:** exigem `fala` e ao menos uma condição (`seCodigo`, `seFalta`, `seErro`), todas regexes válidas. Nenhuma ajuda sem `seErro` deve disparar contra `etapa.solucao`.
-- **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based.
+- **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based. Etapas com `objetivos` aceitam apenas `BLOCOS_COM_CODIGO` (`info`, `aposta`); blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) são exclusivos de etapas standalone (sem `objetivos`), que exigem ao menos um `quiz` ou `ordenar` (`BLOCOS_QUE_CONCLUEM`).
 - **Paradas:** `etapa.paradas` deve ser array de strings não vazias em etapa com objetivos.
 - **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao']`.
 

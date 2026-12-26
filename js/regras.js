@@ -4,6 +4,8 @@
  */
 
 export const TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento'];
+export const BLOCOS_COM_CODIGO = ['info', 'aposta'];
+export const BLOCOS_QUE_CONCLUEM = ['quiz', 'ordenar'];
 export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar'];
 export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao'];
 
@@ -105,11 +107,25 @@ export function validarConfig(config) {
         const roteiro = etapa.roteiro ?? [];
         exigir(blocos.length || objetivos.length, `${lugar}: não tem blocos nem objetivos, então não há o que fazer.`);
 
-        blocos.forEach((bloco, i) => validarBloco(bloco, `${lugar}, bloco ${i + 1}`, exigir));
+        blocos.forEach(function(bloco, i) {
+            const onde = `${lugar}, bloco ${i + 1}`;
+            validarBloco(bloco, onde, exigir);
+            if (objetivos.length && TIPOS_BLOCO.includes(bloco.tipo)) {
+                exigir(
+                    BLOCOS_COM_CODIGO.includes(bloco.tipo),
+                    `${onde}: "${bloco.tipo}" deve ficar em uma etapa própria (sem objetivos), separada da etapa de código.`
+                );
+            }
+        });
 
         if (objetivos.length) {
             exigir(etapa.solucao, `${lugar}: tem objetivos, então precisa de "solucao".`);
             exigir(etapa.dicas?.length, `${lugar}: tem objetivos, então precisa de ao menos uma dica.`);
+        } else if (blocos.length) {
+            exigir(
+                blocos.some(bloco => BLOCOS_QUE_CONCLUEM.includes(bloco.tipo)),
+                `${lugar}: etapa sem objetivos precisa de ao menos um bloco "quiz" ou "ordenar" para poder ser concluída.`
+            );
         }
         const idsObjetivos = objetivos.map(objetivo => objetivo.id);
         exigir(new Set(idsObjetivos).size === idsObjetivos.length, `${lugar}: há objetivos com o mesmo id.`);

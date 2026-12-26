@@ -54,6 +54,25 @@ test('a validação aponta objetivo sem verificação', function() {
     assert.ok(validarConfig(config).some(problema => problema.includes('objetivo zero')));
 });
 
+test('a validação impede blocos de lição dentro de etapas com código e exige conclusão nas etapas sem código', function() {
+    const config = ler('exemplos/placar/tutor.json');
+    const etapaComCodigo = config.etapas.find(etapa => etapa.id === 'acender');
+    etapaComCodigo.blocos.push({
+        tipo: 'ordenar',
+        pedido: 'Ordene',
+        linhas: ['a', 'b', 'c'],
+        retorno: 'ok'
+    });
+    const problemasCodigo = validarConfig(config);
+    assert.ok(problemasCodigo.some(problema => problema.includes('"ordenar"') && problema.includes('etapa própria')));
+
+    const configSemConclusao = ler('exemplos/placar/tutor.json');
+    const etapaSemCodigo = configSemConclusao.etapas.find(etapa => etapa.id === 'achar-e-trocar');
+    etapaSemCodigo.blocos = etapaSemCodigo.blocos.filter(bloco => bloco.tipo === 'animacao');
+    const problemasSemCodigo = validarConfig(configSemConclusao);
+    assert.ok(problemasSemCodigo.some(problema => problema.includes('"quiz" ou "ordenar"')));
+});
+
 test('a validação confere html, css, base e pagina opcionais', function() {
     const valido = ler('exemplos/placar/tutor.json');
     assert.deepEqual(validarConfig({ ...valido, html: '<p>oi</p>', css: 'p{}', base: 'https://exemplo.com/' }), []);

@@ -50,7 +50,8 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 | `solucao` | com objetivos | Código completo ao fim da etapa. |
 | `vitoria` | sim | O que o aluno acabou de aprender. |
 
-Uma etapa só com blocos precisa ter um `quiz` ou `ordenar`, porque é ele que a conclui.
+- **Etapa sem `objetivos` (lição standalone):** aparece em tela limpa (sem editor) e **precisa** ter ao menos um bloco `quiz` ou `ordenar`, porque é ele que conclui a etapa.
+- **Etapa com `objetivos` (prática no código):** só aceita blocos de apoio (`info` e `aposta`). Blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) devem sempre ficar em etapas próprias sem `objetivos`.
 
 ## Blocos
 

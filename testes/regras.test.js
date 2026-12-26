@@ -85,6 +85,49 @@ test('a validação confere html, css, base e pagina opcionais', function() {
     assert.ok(problemas.some(p => p.includes('pagina:')));
 });
 
+test('a validação aceita entradas, acao responder e verifica alerta e rejeita formas inválidas', function() {
+    const base = {
+        versao: 1,
+        titulo: 'Saudação',
+        html: '<button id="go">Ir</button>',
+        abertura: 'Oi',
+        final: { fala: 'Fim' },
+        etapas: [{
+            id: 'oi',
+            titulo: 'Cumprimentar',
+            aprende: 'prompt e alert',
+            fala: 'Peça o nome e dê oi.',
+            inicio: '',
+            entradas: ['Ana', true, null, 5],
+            objetivos: [
+                { id: 'alerta1', texto: 'Mostra oi', erro: 'Mostrou `{recebido}`.' },
+                { id: 'alerta2', texto: 'Mostra tchau', erro: 'Mostrou `{recebido}`.' }
+            ],
+            roteiro: [
+                { verifica: 'alerta', objetivo: 'alerta1', contem: 'Ana' },
+                { acao: 'responder', valores: ['Bia'] },
+                { acao: 'clicar', alvo: '#go' },
+                { verifica: 'alerta', indice: 1, objetivo: 'alerta2', igual: 'Oi, Bia' }
+            ],
+            dicas: ['Use prompt e alert.'],
+            solucao: "const n = prompt('Nome?'); alert('Oi, ' + n);",
+            vitoria: 'Boa!'
+        }]
+    };
+    assert.deepEqual(validarConfig(base), []);
+
+    const invalido = structuredClone(base);
+    invalido.etapas[0].entradas = [{ nome: 'Ana' }];
+    invalido.etapas[0].roteiro = [
+        { acao: 'responder' },
+        { verifica: 'alerta', objetivo: 'alerta1' }
+    ];
+    const problemas = validarConfig(invalido);
+    assert.ok(problemas.some(p => p.includes('"entradas"')));
+    assert.ok(problemas.some(p => p.includes('"responder"')));
+    assert.ok(problemas.some(p => p.includes('"igual" ou "contem"')));
+});
+
 test('erros comuns são explicados em português', function() {
     assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
     assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);

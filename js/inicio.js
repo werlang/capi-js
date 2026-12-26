@@ -70,8 +70,8 @@ async function copiarTexto(texto) {
 function criarPasso1() {
     const lista = criarListaTexto([
         '**O que você pode enviar:** PDF do enunciado, link (GitHub, CodePen ou página web), texto/código colado ou pasta com HTML, CSS e JS.',
-        '**O que funciona no tutor:** JavaScript de navegador em arquivo único (DOM, eventos, condições, laços, arrays e formulários).',
-        '**O que simplificar antes:** `fetch`, PHP, banco de dados, `import`/`export` e janelas `alert`/`prompt`/`confirm` não rodam no ambiente isolado.',
+        '**O que funciona no tutor:** JavaScript de navegador em arquivo único (DOM, eventos, condições, laços, arrays, formulários e também `alert`, `prompt` e `confirm`).',
+        '**O que simplificar antes:** `fetch`, PHP, banco de dados e `import`/`export` não rodam no ambiente isolado.',
         '**Conte o contexto da turma:** semestre, tempo de aula, o que os alunos já sabem e o foco principal do exercício.'
     ]);
     return criarPasso(

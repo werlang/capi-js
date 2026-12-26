@@ -6,8 +6,8 @@
 export const TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento'];
 export const BLOCOS_COM_CODIGO = ['info', 'aposta'];
 export const BLOCOS_QUE_CONCLUEM = ['quiz', 'ordenar'];
-export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar'];
-export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao'];
+export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder'];
+export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta'];
 
 /** Tira os comentários, sem confundir com barras que estejam dentro de textos. */
 export function semComentarios(codigo) {
@@ -138,6 +138,10 @@ export function validarConfig(config) {
             if (objetivo.padrao) conferirPadrao(objetivo.padrao, onde);
         });
         exigir(!etapa.paradas || (objetivos.length && etapa.paradas.every?.(trecho => trecho && typeof trecho === 'string')), `${lugar}: "paradas" é uma lista de trechos de código, numa etapa com objetivos.`);
+        exigir(
+            !etapa.entradas || (Array.isArray(etapa.entradas) && etapa.entradas.every(valor => valor === null || ['string', 'number', 'boolean'].includes(typeof valor))),
+            `${lugar}: "entradas" precisa ser uma lista de textos, números, booleanos ou null.`
+        );
         (etapa.ajudas ?? []).forEach(function(ajuda, i) {
             const onde = `${lugar}, ajuda ${i + 1}`;
             const condicoes = [ajuda.seCodigo, ajuda.seFalta, ajuda.seErro].filter(Boolean);
@@ -149,12 +153,15 @@ export function validarConfig(config) {
             exigir(Boolean(passo.acao) !== Boolean(passo.verifica), `${onde}: precisa de "acao" ou "verifica", um dos dois.`);
             if (passo.acao) {
                 exigir(ACOES.includes(passo.acao), `${onde}: ação "${passo.acao}" não existe.`);
-                exigir(passo.alvo || passo.acao === 'esperar', `${onde}: falta "alvo".`);
+                exigir(passo.alvo || ['esperar', 'responder'].includes(passo.acao), `${onde}: falta "alvo".`);
+                if (passo.acao === 'responder') {
+                    exigir('valor' in passo || Array.isArray(passo.valores), `${onde}: "responder" precisa de "valor" ou "valores".`);
+                }
             }
             if (passo.verifica) {
                 exigir(VERIFICACOES.includes(passo.verifica), `${onde}: verificação "${passo.verifica}" não existe.`);
                 exigir(idsObjetivos.includes(passo.objetivo), `${onde}: aponta para um objetivo que não existe.`);
-                exigir(passo.verifica === 'expressao' ? passo.expressao : passo.alvo, `${onde}: falta "alvo" ou "expressao".`);
+                exigir(passo.verifica === 'alerta' || (passo.verifica === 'expressao' ? passo.expressao : passo.alvo), `${onde}: falta "alvo" ou "expressao".`);
                 exigir(['existe', 'visivel'].includes(passo.verifica) || 'igual' in passo || 'contem' in passo, `${onde}: falta "igual" ou "contem".`);
             }
         });

@@ -7,7 +7,7 @@ async function testar(palco, pagina, etapa, codigo) {
     const falhas = [];
     const passaram = new Set(objetivosNoCodigo(etapa, codigo));
     const reprovados = new Set();
-    const { fim, erro } = await palco.rodar({ ...pagina, codigo, roteiro: etapa.roteiro ?? [], ritmo: 0 }, {
+    const { fim, erro } = await palco.rodar({ ...pagina, codigo, entradas: etapa.entradas ?? [], roteiro: etapa.roteiro ?? [], ritmo: 0 }, {
         aoConferir({ objetivo, passou, recebido }) {
             if (passou) passaram.add(objetivo);
             else {

@@ -19,8 +19,8 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
 | `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`, `extrairPrompt`, `montarLinksCompartilhamento`. |
 | `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
-| `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts">` via `srcdoc` e controla o retrato do passo a passo. |
-| `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação/alert, execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
+| `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts allow-modals">` via `srcdoc` e controla o retrato do passo a passo. |
+| `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação, suporte a `alert`/`prompt`/`confirm` (simulados no teste automático e nativos com limite na interação livre), execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
 | `js/rastreador.js` | Instrumentação sintática do JS do aluno (preservando contagem de linhas) para gravação passo a passo e inspeção de variáveis. |
 | `js/depurador.js` | Controles de reprodução da gravação (*Próximo passo*, *Voltar*, *Continuar*, *Sair*) e painel de variáveis com destaque de mudanças. |
 | `js/editor.js` | Editor em camadas (`textarea` + `<pre>` colorido + calha de números de linha clicáveis para pontos de parada / `F9`). |
@@ -62,11 +62,11 @@ Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
 - **Ajudas:** exigem `fala` e ao menos uma condição (`seCodigo`, `seFalta`, `seErro`), todas regexes válidas. Nenhuma ajuda sem `seErro` deve disparar contra `etapa.solucao`.
 - **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based. Etapas com `objetivos` aceitam apenas `BLOCOS_COM_CODIGO` (`info`, `aposta`); blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) são exclusivos de etapas standalone (sem `objetivos`), que exigem ao menos um `quiz` ou `ordenar` (`BLOCOS_QUE_CONCLUEM`).
 - **Paradas:** `etapa.paradas` deve ser array de strings não vazias em etapa com objetivos.
-- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao']`.
+- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta']`. Etapas podem opcionalmente declarar `entradas` (array de `string | number | boolean | null`) para `prompt()`/`confirm()` no teste automático.
 
 ## 4. Segurança e sandbox
 
-- Executar código do aluno exclusivamente via `Palco` (`iframe` com `sandbox="allow-scripts"`, sem `allow-same-origin`).
+- Executar código do aluno exclusivamente via `Palco` (`iframe` com `sandbox="allow-scripts allow-modals"`, sem `allow-same-origin`, e limite de 20 diálogos nativos por execução).
 - Em `montarDocumento`, remover `<script>` e `<base>` originais do HTML do exercício, escapar `</` em `<style>` e escapar `<` como `\u003c` no payload JSON injetado.
 - Nunca usar `innerHTML` com texto não confiável de `tutor.json`; usar `escrever()` / `textContent` (`js/texto.js`).
 - Validar protocolo em `normalizarUrl`: rejeitar `javascript:`, `data:`, `file:` etc.

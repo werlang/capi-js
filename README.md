@@ -15,7 +15,7 @@ O motor é sempre o mesmo. Todo o conteúdo de um exercício fica em um único a
 - os `objetivos` e o `roteiro` que o tutor executa para testar o código do aluno na página isolada.
 
 Quando o aluno abre o tutorial:
-1. O HTML e o CSS rodam em um `iframe` isolado (`sandbox="allow-scripts"`).
+1. O HTML e o CSS rodam em um `iframe` isolado (`sandbox="allow-scripts allow-modals"`).
 2. O JavaScript original do exercício é ignorado — quem escreve o código é o aluno.
 3. O progresso fica salvo no `localStorage` do navegador.
 
@@ -128,7 +128,7 @@ O arquivo `.nojekyll` já está incluído na raiz para que o GitHub Pages sirva 
 
 - O código do aluno é JavaScript de navegador em arquivo único, sem `import`/`export`.
 - `fetch`, PHP e banco de dados não rodam no ambiente isolado.
-- `alert`, `confirm` e `prompt` não abrem.
+- `alert`, `confirm` e `prompt` funcionam (simulados no teste automático com `entradas`/`responder`/`verifica: "alerta"` e nativos na interação livre, com limite de chamadas).
 - `localStorage` dentro do exercício começa vazio a cada execução.
 - As soluções ficam no `tutor.json` — use o Tutor JS para aprender e praticar, não para provas formais.
 

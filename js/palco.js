@@ -61,7 +61,7 @@ export class Palco {
         const id = `execucao-${++contador}`;
         const moldura = document.createElement('iframe');
         moldura.title = this.#titulo;
-        moldura.setAttribute('sandbox', 'allow-scripts');
+        moldura.setAttribute('sandbox', 'allow-scripts allow-modals');
         moldura.srcdoc = montarDocumento({ codigo: '', ritmo: 1, preparado: rastrear(pedido.codigo ?? '')?.codigo, ...pedido, id });
         this.#pedido = pedido;
         this.#retrato = null;

@@ -43,6 +43,7 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 | `blocos` | não | Atividades, na ordem em que aparecem. |
 | `inicio` | na primeira com código | Código de partida. Sem ele, o aluno continua do próprio código. |
 | `objetivos` | não | O que fazer no código. Sem objetivos, a etapa não mostra o editor. |
+| `entradas` | não | Respostas pré-definidas para `prompt()` e `confirm()` durante o teste automático (ex.: `["Ana", "10"]`; `null` simula Cancelar). |
 | `roteiro` | não | O que o cursor faz e confere na página. |
 | `paradas` | não | Trechos de código que já chegam com ponto de parada. Ex.: `["pontos = pontos + 1"]`. Só marca se o trecho já existir no código de partida. |
 | `ajudas` | não | Respostas para enganos previsíveis. |
@@ -90,6 +91,7 @@ Ações:
 | `escolher` | `alvo`, `valor` (para `select`) |
 | `tecla` | `alvo`, `tecla` (ex.: `"Enter"`) |
 | `esperar` | `ms` (até 3000) |
+| `responder` | `valor` ou `valores` (enfileira respostas para `prompt()`/`confirm()` antes de uma ação) |
 
 Verificações, sempre com `objetivo` e com `igual` ou `contem`:
 
@@ -101,6 +103,7 @@ Verificações, sempre com `objetivo` e com `igual` ou `contem`:
 | `existe`, `visivel` | Se o elemento está lá; `"igual": false` inverte |
 | `classe` | Se o elemento tem a classe |
 | `expressao` | Resultado de um JavaScript, em `expressao`. Ex.: `"somar(2, 3)"` com `"igual": 5` |
+| `alerta` | Texto exibido por `alert()`. Sem `indice`, olha o último alerta; com `indice` (0-based), olha um alerta específico |
 
 `alvo` é um seletor CSS. Quando ele acha vários elementos, `indice` escolhe qual, a partir do 0.
 
@@ -134,4 +137,4 @@ O código roda de uma vez e é gravado; o aluno anda pela gravação. Por isso, 
 - Só JavaScript de navegador num único arquivo, sem `import`.
 - `fetch`, PHP e banco de dados não funcionam no ambiente isolado.
 - `localStorage` funciona, mas começa vazio a cada execução.
-- `alert`, `confirm` e `prompt` não abrem.
+- `alert`, `confirm` e `prompt` funcionam: durante o teste automático usam `entradas` / `responder` e podem ser conferidos com `verifica: "alerta"`; quando o aluno interage livremente (ou no *Passo a passo*), abrem normalmente no navegador (com limite de 20 diálogos por execução).

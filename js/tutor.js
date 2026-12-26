@@ -419,6 +419,7 @@ async function executar() {
     const { fim, erro } = await palco.rodar({
         ...pagina,
         codigo: editor.codigo,
+        entradas: etapa.entradas ?? [],
         roteiro: etapa.roteiro ?? [],
         ritmo: poucoMovimento ? 0.3 : 1,
         gravar: true

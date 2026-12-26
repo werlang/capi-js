@@ -51,9 +51,10 @@ Use **exclusivamente** os campos aceitos pelo motor do Tutor JS (`FORMATO.md`). 
 - `objetivos`: lista de `{ id, texto, padrao?, erro?, extra? }`
   - Conferido **no código**: tem `padrao` (regex com barras duplas no JSON, ex.: `\\s`, `\\(`).
   - Conferido **na página**: tem uma ou mais entradas em `roteiro` apontando para `objetivo: id`, e precisa de `erro` (pode usar `{recebido}`).
+- `entradas`: opcional — lista de respostas (textos, números, booleanos ou `null`) consumidas em ordem por `prompt()` e `confirm()` durante o teste automático (ex.: `["Ana", "8"]`)
 - `roteiro`:
-  - Ações (`acao`): `clicar` (`alvo`, `vezes?`), `digitar` (`alvo`, `texto`), `escolher` (`alvo`, `valor`), `tecla` (`alvo`, `tecla`), `esperar` (`ms` até 3000)
-  - Verificações (`verifica`, sempre com `objetivo` e `igual` ou `contem`, exceto `existe`/`visivel` em que `igual` é opcional): `texto`, `valor`, `quantidade`, `existe`, `visivel`, `classe`, `expressao`
+  - Ações (`acao`): `clicar` (`alvo`, `vezes?`), `digitar` (`alvo`, `texto`), `escolher` (`alvo`, `valor`), `tecla` (`alvo`, `tecla`), `esperar` (`ms` até 3000), `responder` (`valor` ou `valores` para enfileirar respostas de `prompt`/`confirm` antes de clicar)
+  - Verificações (`verifica`, sempre com `objetivo` e `igual` ou `contem`, exceto `existe`/`visivel` em que `igual` é opcional): `texto`, `valor`, `quantidade`, `existe`, `visivel`, `classe`, `expressao`, `alerta` (verifica o texto enviado para `alert()`; `indice` opcional, sem `indice` olha o último alerta)
 - `paradas`: opcional — lista de trechos de código existentes em `inicio`/código atual para já virem com ponto de parada
 - `ajudas`: lista de `{ seCodigo?, seFalta?, seErro?, fala }` (pelo menos uma condição)
 - `dicas`: obrigatório em etapas com objetivos (da mais leve à mais direta)
@@ -66,10 +67,10 @@ Use **exclusivamente** os campos aceitos pelo motor do Tutor JS (`FORMATO.md`). 
 
 ## Limites do ambiente de execução
 
-O código do aluno roda em um `iframe` isolado (`sandbox="allow-scripts"`):
+O código do aluno roda em um `iframe` isolado (`sandbox="allow-scripts allow-modals"`):
 - Apenas JavaScript de navegador em **arquivo único**, sem `import`/`export`.
 - `fetch`, PHP e banco de dados não funcionam.
-- `alert`, `confirm` e `prompt` não abrem.
+- `alert`, `confirm` e `prompt` **funcionam**: durante o teste automático são simulados com `entradas` / `acao: "responder"` e conferidos com `verifica: "alerta"`; quando o aluno testa livremente ou usa *Passo a passo*, abrem normalmente no navegador.
 - `localStorage` começa vazio a cada execução.
 - A gravação do passo a passo guarda até **1.500 passos** por vez; laços infinitos são interrompidos em ~3 segundos.
 - Funções de seta curtas sem chaves (`x => x * 2`) contam como um passo só.

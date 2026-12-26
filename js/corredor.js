@@ -9,6 +9,107 @@ export function corredor(dados) {
     let erro = null;
     let linhaInterrompida = null;
 
+    // Diálogos (alert, prompt, confirm): simulados durante o roteiro automático
+    // e nativos (com trava contra loops) quando o aluno interage livremente.
+    const LIMITE_DIALOGOS = 20;
+    const alertaNativo = window.alert.bind(window);
+    const promptNativo = window.prompt.bind(window);
+    const confirmNativo = window.confirm.bind(window);
+    const filaEntradas = Array.isArray(dados.entradas) ? [...dados.entradas] : [];
+    const alertas = [];
+    let emTeste = Boolean(dados.roteiro);
+    let dialogosNativos = 0;
+    let listaDialogos = null;
+
+    function registrarDialogo(tipo, mensagem, resposta) {
+        if (!listaDialogos) {
+            const host = document.createElement('tutor-dialogos');
+            const sombra = host.attachShadow({ mode: 'closed' });
+            const estilo = document.createElement('style');
+            estilo.textContent = ':host{position:fixed;right:12px;bottom:12px;left:12px;z-index:2147483646;pointer-events:none;font:13px/1.4 system-ui,-apple-system,sans-serif}'
+                + '.caixa{max-height:140px;overflow:auto;padding:8px 10px;border:1px solid #c9d6d1;border-radius:10px;background:rgba(255,255,255,.96);box-shadow:0 4px 14px rgba(24,48,43,.14);color:#18302b;pointer-events:auto}'
+                + '.topo{display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;font-size:11px;font-weight:700;color:#526762;text-transform:uppercase;letter-spacing:.03em}'
+                + '.fechar{border:0;background:transparent;color:#526762;font:inherit;cursor:pointer;padding:0 4px}'
+                + 'ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}'
+                + 'li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}'
+                + '.tag{padding:1px 6px;border-radius:6px;background:#f1f5f3;color:#14784a;font:700 11px ui-monospace,monospace}'
+                + '.resp{color:#526762;font-family:ui-monospace,monospace}';
+            const caixa = document.createElement('div');
+            caixa.className = 'caixa';
+            const topo = document.createElement('div');
+            topo.className = 'topo';
+            const titulo = document.createElement('span');
+            titulo.textContent = 'Diálogos do teste';
+            const fechar = document.createElement('button');
+            fechar.type = 'button';
+            fechar.className = 'fechar';
+            fechar.textContent = '×';
+            fechar.setAttribute('aria-label', 'Fechar registro de diálogos');
+            fechar.addEventListener('click', () => host.remove());
+            topo.append(titulo, fechar);
+            listaDialogos = document.createElement('ul');
+            caixa.append(topo, listaDialogos);
+            sombra.append(estilo, caixa);
+            document.documentElement.append(host);
+        }
+        const item = document.createElement('li');
+        const tag = document.createElement('span');
+        tag.className = 'tag';
+        tag.textContent = tipo;
+        const texto = document.createElement('span');
+        texto.textContent = mensagem;
+        item.append(tag, texto);
+        if (resposta !== undefined) {
+            const resp = document.createElement('span');
+            resp.className = 'resp';
+            resp.textContent = `→ ${resposta === null ? '(cancelado)' : String(resposta)}`;
+            item.append(resp);
+        }
+        listaDialogos.append(item);
+    }
+
+    window.alert = function(mensagem = '') {
+        const texto = String(mensagem);
+        alertas.push(texto);
+        if (emTeste) {
+            registrarDialogo('alert', texto);
+            return;
+        }
+        if (++dialogosNativos > LIMITE_DIALOGOS) return;
+        const inicio = performance.now();
+        alertaNativo(texto);
+        if (lote) lote.inicio += performance.now() - inicio;
+    };
+
+    window.prompt = function(mensagem = '', padrao = '') {
+        const texto = String(mensagem);
+        if (emTeste) {
+            const proximo = filaEntradas.length ? filaEntradas.shift() : String(padrao ?? '');
+            const resposta = proximo === null ? null : String(proximo);
+            registrarDialogo('prompt', texto, resposta);
+            return resposta;
+        }
+        if (++dialogosNativos > LIMITE_DIALOGOS) return null;
+        const inicio = performance.now();
+        const resposta = promptNativo(texto, String(padrao ?? ''));
+        if (lote) lote.inicio += performance.now() - inicio;
+        return resposta;
+    };
+
+    window.confirm = function(mensagem = '') {
+        const texto = String(mensagem);
+        if (emTeste) {
+            const resposta = filaEntradas.length ? Boolean(filaEntradas.shift()) : true;
+            registrarDialogo('confirm', texto, resposta);
+            return resposta;
+        }
+        if (++dialogosNativos > LIMITE_DIALOGOS) return false;
+        const inicio = performance.now();
+        const resposta = confirmNativo(texto);
+        if (lote) lote.inicio += performance.now() - inicio;
+        return resposta;
+    };
+
     // O iframe isolado não tem localStorage; este vive só na memória.
     function criarArmazenamento() {
         const itens = new Map();
@@ -25,6 +126,7 @@ export function corredor(dados) {
 
     addEventListener('error', function(evento) {
         if (!evento.message || erro) return;
+        emTeste = false;
         // A interrupção de repetição nasce aqui no motor; a linha que importa é a do aluno.
         erro = { mensagem: evento.message, linha: linhaInterrompida ?? evento.lineno };
         avisar('erro', { erro });
@@ -161,6 +263,11 @@ export function corredor(dados) {
             await new Promise(resolver => setTimeout(resolver, Math.min(passo.ms ?? 500, 3000)));
             return;
         }
+        if (passo.acao === 'responder') {
+            if (Array.isArray(passo.valores)) filaEntradas.push(...passo.valores);
+            else if ('valor' in passo) filaEntradas.push(passo.valor);
+            return;
+        }
         const elemento = achar(passo);
         if (!elemento) return;
         await irAte(elemento);
@@ -192,6 +299,7 @@ export function corredor(dados) {
     }
 
     function medir(passo) {
+        if (passo.verifica === 'alerta') return passo.indice === undefined ? alertas.at(-1) : alertas[passo.indice];
         if (passo.verifica === 'expressao') return (0, eval)(`(${passo.expressao})`);
         if (passo.verifica === 'quantidade') return document.querySelectorAll(passo.alvo).length;
         const elemento = achar(passo);
@@ -238,6 +346,7 @@ export function corredor(dados) {
             await pausa(700);
         }
         cursor.style.opacity = '0';
+        emTeste = false;
         avisar('fim');
     }
 

@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { chaveProgresso, montarPaginaDoConfig, normalizarUrl, resolverOrigemUrl } from '../js/carregador.js';
+
+test('normalizarUrl converte links blob do GitHub para raw', function() {
+    const url = normalizarUrl('https://github.com/ifsul/pw1/blob/main/01-eventos/clique/tutor.json');
+    assert.equal(url, 'https://raw.githubusercontent.com/ifsul/pw1/main/01-eventos/clique/tutor.json');
+});
+
+test('normalizarUrl mantém http/https e rejeita protocolos perigosos', function() {
+    assert.equal(normalizarUrl('https://exemplo.edu.br/a/tutor.json'), 'https://exemplo.edu.br/a/tutor.json');
+    assert.throws(() => normalizarUrl('javascript:alert(1)'), /Protocolo/);
+    assert.throws(() => normalizarUrl('data:application/json,{}'), /Protocolo/);
+});
+
+test('resolverOrigemUrl trata ?json, ?url, ?exercicio e query vazia', function() {
+    const baseApp = 'https://prof.github.io/tutor-js/';
+
+    assert.equal(resolverOrigemUrl('', baseApp), null);
+
+    const porJson = resolverOrigemUrl('?json=https://exemplo.edu.br/aula1/tutor.json', baseApp);
+    assert.equal(porJson.modo, 'json');
+    assert.equal(porJson.urlJson, 'https://exemplo.edu.br/aula1/tutor.json');
+    assert.equal(porJson.base, 'https://exemplo.edu.br/aula1/');
+
+    const porUrl = resolverOrigemUrl('?url=https://github.com/u/r/blob/main/ex/tutor.json', baseApp);
+    assert.equal(porUrl.urlJson, 'https://raw.githubusercontent.com/u/r/main/ex/tutor.json');
+
+    const local = resolverOrigemUrl('?exercicio=exemplos/placar', baseApp);
+    assert.equal(local.modo, 'exercicio');
+    assert.equal(local.urlJson, 'https://prof.github.io/tutor-js/exemplos/placar/tutor.json');
+    assert.equal(local.base, 'https://prof.github.io/tutor-js/exemplos/placar/');
+
+    const remoto = resolverOrigemUrl('?exercicio=https://exemplo.edu.br/pw1/clique', baseApp);
+    assert.equal(remoto.urlJson, 'https://exemplo.edu.br/pw1/clique/tutor.json');
+    assert.equal(remoto.base, 'https://exemplo.edu.br/pw1/clique/');
+
+    assert.throws(() => resolverOrigemUrl('?exercicio=../segredo', baseApp), /não é válido/);
+});
+
+test('montarPaginaDoConfig prioriza html inline e exige quando pedido', async function() {
+    const inline = await montarPaginaDoConfig(
+        { html: '<h1>Oi</h1>', css: 'h1{color:red}' },
+        { base: 'https://x.test/', exigirHtmlInline: true }
+    );
+    assert.deepEqual(inline, { html: '<h1>Oi</h1>', css: 'h1{color:red}', base: 'https://x.test/' });
+
+    await assert.rejects(
+        () => montarPaginaDoConfig({ pagina: 'index.html' }, { exigirHtmlInline: true }),
+        /"html"/
+    );
+
+    const buscada = await montarPaginaDoConfig(
+        { pagina: 'app.html', css: 'body{}' },
+        {
+            base: 'https://x.test/ex/',
+            exigirHtmlInline: false,
+            buscarTexto: async url => {
+                assert.equal(url, 'https://x.test/ex/app.html');
+                return '<main>OK</main>';
+            }
+        }
+    );
+    assert.deepEqual(buscada, { html: '<main>OK</main>', css: 'body{}', base: 'https://x.test/ex/' });
+});
+
+test('chaveProgresso gera chave por origem ou slug local estável', function() {
+    assert.equal(chaveProgresso('exemplos/placar', { titulo: 'X' }), 'tutor:exemplos/placar');
+    assert.equal(chaveProgresso('', { titulo: 'Placar da Gincana!' }), 'tutor:local:placar-da-gincana');
+});

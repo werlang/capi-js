@@ -1,0 +1,128 @@
+/*
+ * Capi, a capivara do tutor. O desenho está no index.html e os gestos, em js/capi.js.
+ * As medidas em px dentro do SVG são unidades do viewBox.
+ */
+#capi {
+    --olhar-x: 0;
+    --olhar-y: 0;
+    --palpebra: -0.5px;
+    --contorno: #5a3419;
+    display: block;
+    width: 100%;
+    overflow: visible;
+
+    path, ellipse, circle { stroke-linecap: round; stroke-linejoin: round; }
+
+    /* Cores */
+    .fundo { fill: var(--sol-claro); transition: fill 0.4s; }
+    .corpo { fill: url(#capi-corpo); }
+    .pelo { fill: url(#capi-pelo); }
+    .mandibula { fill: #84532d; }
+    .focinho { fill: url(#capi-focinho); }
+    .luz { fill: #e2b27c; opacity: 0.55; }
+    .tufo { fill: none; stroke: #7d4e29; stroke-width: 2.4; opacity: 0.6; }
+    .orelha { fill: #8a5730; }
+    .orelha-longe { fill: #744623; }
+    .orelha-dentro { fill: #5d3719; }
+    .nariz { fill: #4a2a14; opacity: 0.85; }
+    .narina { fill: #1f1108; }
+    .boca { fill: none; stroke: var(--contorno); stroke-width: 3.2; }
+    .boca-dentro { fill: #6d2323; }
+    .dentes { fill: #fff6df; stroke: #c9a877; stroke-width: 1; }
+    .bigodes { fill: #4a2a14; opacity: 0.6; }
+    .bochecha { fill: #ee8a68; opacity: 0.45; transition: opacity 0.3s; }
+    .olho { fill: #21130a; }
+    .brilho { fill: #fff; }
+    .palpebra { fill: #b0763f; stroke: var(--contorno); stroke-width: 2.4; }
+    .olho-fechado, .olho-sorriso, .sobrancelha { fill: none; stroke: #2b180c; stroke-width: 3.6; }
+    .sobrancelha { stroke: #6e4320; stroke-width: 3; }
+    .braco { fill: #8f5a30; }
+    .pata { fill: #7a4a27; }
+    .dedos { fill: none; stroke: #4a2a14; stroke-width: 1.8; opacity: 0.7; }
+    .tina { fill: #d8a463; }
+    .tina-fundo { fill: #a97538; }
+    .ripas { fill: none; stroke: #b27d40; stroke-width: 2; }
+    .aro { fill: none; stroke: #5f7f77; stroke-width: 5; }
+    .borda { fill: none; stroke: #efc68c; stroke-width: 5; }
+    .agua { fill: #7fd0d3; }
+    .onda { fill: none; stroke: #e6fafa; stroke-width: 2.6; }
+    .respingos { fill: #58bcc4; opacity: 0; }
+    .vapor { fill: none; stroke: #8fb3ad; stroke-width: 4; }
+    .pensamento { fill: var(--erro); opacity: 0; }
+    .sono { fill: none; stroke: var(--tinta-fraca); stroke-width: 3; opacity: 0; }
+
+    /* Articulações */
+    .bicho { transform-origin: 90px 156px; animation: capi-respirar 4s ease-in-out infinite; }
+    .cabeca { transform-origin: 78px 118px; transition: transform 0.45s cubic-bezier(0.3, 1.5, 0.5, 1); }
+    .rosto { transform: translate(calc(var(--olhar-x) * 2.2px), calc(var(--olhar-y) * 1.8px)); transition: transform 0.25s ease-out; }
+    .brilho { transform: translate(calc(var(--olhar-x) * 2px), calc(var(--olhar-y) * 1.6px)); transition: transform 0.2s ease-out; }
+    .palpebra { transform: translateY(var(--palpebra)); transition: transform 0.09s; }
+    .orelha-perto { transform-origin: 74px 66px; }
+    .orelha-longe { transform-origin: 99px 55px; }
+    .queixo { transform-origin: 116px 116px; transform: rotate(0deg); transition: transform 0.2s; }
+    .braco-queixo { transform: translateY(48px); transition: transform 0.4s cubic-bezier(0.3, 1.3, 0.5, 1); }
+    .pata-longe { transform-origin: 141px 150px; transition: transform 0.2s; }
+    .pata-perto { transform-origin: 93px 150px; }
+    .onda { animation: capi-ondular 3s ease-in-out infinite; }
+    .vapor path { animation: capi-vapor 4.5s ease-in-out infinite; }
+    .vapor path:nth-child(2) { animation-delay: -1.6s; }
+    .vapor path:nth-child(3) { animation-delay: -3s; }
+    .olho-fechado, .olho-sorriso, .sobrancelha, .dentes, .boca-dentro, .boca-duvida { opacity: 0; }
+
+    /* Gestos curtos, ligados e desligados pelo js/capi.js */
+    &.piscando { --palpebra: 15px; }
+    &.mexendo-orelha .orelha-perto { animation: capi-orelha 0.5s; }
+    &.mexendo-orelha .orelha-longe { animation: capi-orelha 0.5s 0.08s; }
+    &.falando .boca-dentro { opacity: 1; }
+    &.falando .queixo { animation: capi-falar 0.28s ease-in-out infinite alternate; }
+    &.falando .cabeca { animation: capi-acenar 0.9s ease-in-out infinite; }
+
+    /* Humores */
+    &.feliz {
+        .fundo { fill: var(--verde-claro); }
+        .olho-aberto { opacity: 0; }
+        .olho-sorriso, .dentes, .boca-dentro { opacity: 1; }
+        .bochecha { opacity: 0.8; }
+        .queixo { transform: rotate(9deg); }
+        .bicho { animation: capi-pular 0.55s ease-in-out 3, capi-respirar 4s 1.65s ease-in-out infinite; }
+        .orelha { animation: capi-orelha 0.55s 3; }
+        .pata-perto { animation: capi-batucar 0.28s 6 alternate; }
+        .pata-longe { animation: capi-batucar 0.28s 0.14s 6 alternate; }
+        .respingos path { animation: capi-respingo 0.6s ease-out 3; }
+        .respingos { opacity: 1; }
+    }
+    &.pensando {
+        --palpebra: -5px;
+        .fundo { fill: var(--erro-claro); }
+        .cabeca { transform: rotate(-5deg); }
+        .boca-sorriso { opacity: 0; }
+        .sobrancelha, .boca-duvida { opacity: 1; }
+        .braco-queixo { transform: none; }
+        .pata-longe { transform: scaleY(0); }
+        .pensamento { opacity: 0.65; }
+        .pensamento circle { animation: capi-pensar 1.8s ease-in-out infinite; }
+        .pensamento circle:nth-child(2) { animation-delay: 0.2s; }
+        .pensamento circle:nth-child(3) { animation-delay: 0.4s; }
+    }
+    &.pensando.piscando { --palpebra: 15px; }
+    &.dormindo {
+        .olho-aberto, .olho-sorriso, .sobrancelha { opacity: 0; }
+        .olho-fechado { opacity: 1; }
+        .cabeca { transform: translateY(6px) rotate(5deg); }
+        .sono { opacity: 1; }
+        .sono path { animation: capi-sono 3s ease-in-out infinite; }
+        .sono path:nth-child(2) { animation-delay: 0.5s; }
+    }
+}
+
+@keyframes capi-respirar { 50% { transform: translateY(-1.5px) scale(1.012, 1.02); } }
+@keyframes capi-ondular { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+@keyframes capi-vapor { 0% { opacity: 0; transform: translateY(12px); } 45% { opacity: 0.6; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes capi-orelha { 20%, 60% { transform: rotate(-16deg); } 40%, 80% { transform: rotate(8deg); } }
+@keyframes capi-falar { from { transform: rotate(0deg); } to { transform: rotate(9deg); } }
+@keyframes capi-acenar { 50% { transform: rotate(-2.5deg); } }
+@keyframes capi-pular { 40% { transform: translateY(-11px) scale(0.98, 1.04); } 85% { transform: translateY(2px) scale(1.03, 0.96); } }
+@keyframes capi-batucar { to { transform: translateY(-7px); } }
+@keyframes capi-respingo { 0% { opacity: 0; transform: translateY(12px); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+@keyframes capi-pensar { 50% { transform: translateY(-4px); } }
+@keyframes capi-sono { 0% { opacity: 0; transform: translateY(8px); } 50% { opacity: 1; } 100% { opacity: 0; transform: translateY(-8px); } }

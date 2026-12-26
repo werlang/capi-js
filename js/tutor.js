@@ -1,5 +1,6 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, linhasNovas, objetivosNoCodigo, validarConfig } from './regras.js';
+import { Capi } from './capi.js';
 import { chaveProgresso, montarPaginaDoConfig, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
@@ -14,6 +15,7 @@ const telaEstreita = matchMedia('(max-width: 860px)');
 const PAUSA_PARA_AJUDAR = 6000;
 
 const editor = new Editor($('#editor'), { aoMudar: codigoMudou, aoExecutar: executar });
+const capi = new Capi($('#capi'), { calmo: poucoMovimento });
 const palco = new Palco($('#pagina'));
 const depurador = new Depurador({ editor, palco, controles: $('#depurador'), variaveis: $('#variaveis') });
 
@@ -173,11 +175,13 @@ function falar(texto, humor = 'normal') {
     const fala = $('#fala');
     escrever(fala, texto);
     reagir(humor);
+    capi.falar(texto);
     if (!poucoMovimento) fala.animate([{ opacity: 0.2, translate: '0 4px' }, { opacity: 1, translate: '0 0' }], 250);
 }
 
 function reagir(humor) {
     $('#tutor').className = `tutor ${humor}`;
+    capi.reagir(humor);
 }
 
 function comemorar() {

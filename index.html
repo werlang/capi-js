@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Tutor</title>
     <link rel="stylesheet" href="tutor.css">
+    <link rel="stylesheet" href="capi.css">
     <script type="module" src="js/tutor.js"
         onerror="document.querySelector('#fala').textContent = 'Uma parte do tutor não carregou. Recarregue a página.'"></script>
 </head>
@@ -25,66 +26,94 @@
         <div id="rolagem">
             <div id="tutor" class="tutor">
                 <div class="retrato">
-                    <svg viewBox="0 0 100 100" aria-hidden="true">
-                        <circle class="halo" cx="50" cy="56" r="40"/>
-                        <path class="pelo-corpo" d="M16 102c0-20 13-28 34-28s34 8 34 28Z"/>
-                        <ellipse class="pelo-claro" cx="50" cy="95" rx="18" ry="12"/>
-                        <ellipse class="sombra" cx="50" cy="82" rx="22" ry="4.5"/>
-                        <g class="cabeca">
-                            <ellipse class="pelo-escuro" cx="24" cy="30" rx="8.5" ry="6.8" transform="rotate(-30 24 30)"/>
-                            <ellipse class="orelha-dentro" cx="24.5" cy="30.8" rx="4.6" ry="3.4" transform="rotate(-30 24.5 30.8)"/>
-                            <ellipse class="pelo-escuro" cx="76" cy="30" rx="8.5" ry="6.8" transform="rotate(30 76 30)"/>
-                            <ellipse class="orelha-dentro" cx="75.5" cy="30.8" rx="4.6" ry="3.4" transform="rotate(30 75.5 30.8)"/>
-                            <path class="pelo" d="M50 22c18 0 31 8 34 26 3 16-6 34-34 35-28-1-37-19-34-35 3-18 16-26 34-26Z"/>
-                            <path class="pelo" d="M44 23c1-6 6-7 7-2 2-4 6-3 4 2Z"/>
-                            <path class="pelo-claro" d="M33 29c9-4 25-4 34 0-4 7-30 7-34 0Z" opacity="0.5"/>
-                            <ellipse class="bochecha" cx="22.5" cy="58" rx="5.5" ry="3.4"/>
-                            <ellipse class="bochecha" cx="77.5" cy="58" rx="5.5" ry="3.4"/>
-                            <path class="focinho" d="M50 48c14 0 21 5 22 14 1 9-7 15-22 15s-23-6-22-15c1-9 8-14 22-14Z"/>
-                            <path class="nariz" d="M50 48c8 0 13 3 13 8s-6 6-13 6-13-1-13-6 5-8 13-8Z"/>
-                            <ellipse class="brilho-nariz" cx="50" cy="51.5" rx="4.5" ry="1.5"/>
-                            <ellipse class="narina" cx="42.5" cy="55.5" rx="2.4" ry="3.4" transform="rotate(-18 42.5 55.5)"/>
-                            <ellipse class="narina" cx="57.5" cy="55.5" rx="2.4" ry="3.4" transform="rotate(18 57.5 55.5)"/>
-                            <g class="olhos olhos-normal">
-                                <circle class="olho" cx="31" cy="43" r="4.5"/>
-                                <circle class="brilho" cx="29.5" cy="41.4" r="1.5"/>
-                                <path class="palpebra" d="M25.5 39.2q5.5-2.2 11 0.3"/>
-                                <circle class="olho" cx="69" cy="43" r="4.5"/>
-                                <circle class="brilho" cx="67.5" cy="41.4" r="1.5"/>
-                                <path class="palpebra" d="M63.5 39.5q5.5-2.5 11-0.3"/>
-                            </g>
-                            <g class="olhos-feliz">
-                                <path class="olho-arco" d="M26 44q5-6.5 10 0"/>
-                                <path class="olho-arco" d="M64 44q5-6.5 10 0"/>
-                            </g>
-                            <g class="olhos-pensando">
-                                <circle class="olho" cx="31.5" cy="43" r="4.3"/>
-                                <circle class="brilho" cx="32.8" cy="41.5" r="1.4"/>
-                                <path class="palpebra" d="M25.5 37.5q5.5-3 11-0.5"/>
-                                <circle class="olho" cx="69.5" cy="43" r="4.3"/>
-                                <circle class="brilho" cx="70.8" cy="41.5" r="1.4"/>
-                                <path class="palpebra" d="M63.5 38.5q5.5-1 11 1"/>
-                            </g>
-                            <g class="boca boca-normal">
-                                <path class="traco" d="M50 61v5.5M42 66.5q4 4.5 8 0q4 4.5 8 0"/>
-                            </g>
-                            <g class="boca boca-feliz">
-                                <path class="lingua" d="M45.5 68q4.5 6.5 9 0Z"/>
-                                <path class="traco" d="M50 61v4.5M40 65q5 5.5 10 0.5q5 5 10-0.5"/>
-                            </g>
-                            <g class="boca boca-pensando">
-                                <path class="traco" d="M50 61v5M43 69q5-3.5 12-0.5"/>
-                            </g>
+                    <svg id="capi" viewBox="6 14 190 186" aria-hidden="true">
+                        <defs>
+                            <linearGradient id="capi-pelo" x1="0" y1="0" x2="1" y2="0.25">
+                                <stop offset="0" stop-color="#c58a52"/>
+                                <stop offset="0.6" stop-color="#b3773f"/>
+                                <stop offset="1" stop-color="#8a5730"/>
+                            </linearGradient>
+                            <linearGradient id="capi-corpo" x1="0" y1="0" x2="0.4" y2="1">
+                                <stop offset="0" stop-color="#b0743f"/>
+                                <stop offset="1" stop-color="#8f5a30"/>
+                            </linearGradient>
+                            <linearGradient id="capi-focinho" x1="0" y1="0" x2="1" y2="0">
+                                <stop offset="0" stop-color="#5f381d" stop-opacity="0"/>
+                                <stop offset="0.75" stop-color="#5f381d" stop-opacity="0.6"/>
+                            </linearGradient>
+                            <clipPath id="capi-acima-da-tina"><rect x="0" y="-40" width="200" height="203"/></clipPath>
+                            <clipPath id="capi-orbita"><ellipse cx="113" cy="77" rx="8.4" ry="7.8"/></clipPath>
+                        </defs>
+                        <circle class="fundo" cx="100" cy="106" r="88"/>
+                        <g class="vapor">
+                            <path d="M30 104c-8-10 8-16 0-28s6-16 1-26"/>
+                            <path d="M168 50c-7-9 7-13 0-23s5-12 1-20"/>
+                            <path d="M50 52c-6-8 6-12 0-21s5-11 1-18"/>
                         </g>
-                        <g class="detalhe detalhe-feliz">
-                            <path d="M14 13l1.4 3.6L19 18l-3.6 1.4L14 23l-1.4-3.6L9 18l3.6-1.4Z"/>
-                            <path d="M86 14l1.1 2.9L90 18l-2.9 1.1L86 22l-1.1-2.9L82 18l2.9-1.1Z"/>
+                        <ellipse class="tina-fundo" cx="100" cy="150" rx="84" ry="14"/>
+                        <ellipse class="agua" cx="100" cy="152" rx="77" ry="10.5"/>
+                        <g class="bicho">
+                            <path class="corpo" d="M27 156C20 118 34 82 66 74c34-6 66 18 78 46 4 12 6 24 5 36-30 8-92 8-122 0Z"/>
+                            <path class="tufo" d="M36 112l-5 7M42 126l-5 7M34 132l-4 7M52 142l-5 6"/>
+                            <g class="cabeca">
+                                <path class="orelha orelha-longe" d="M91 55c-4-10 0-19 8-19 8 1 11 10 8 19Z"/>
+                                <g class="queixo">
+                                    <path class="boca-dentro" d="M136 106l46-2c0 10-4 16-14 18l-28 2Z"/>
+                                    <path class="mandibula" d="M112 118c18 2 32-1 44-4 10-2 18-4 23-4 1 10-5 16-16 18-14 3-34 7-51 4Z"/>
+                                </g>
+                                <path class="dentes" d="M166 107h13l-1 12c-1 2-5 2-6 0-1 2-5 2-6 0Z M172.4 109v9"/>
+                                <path class="pelo" d="M66 62c10-11 32-14 56-11 20 2 38 3 50 7 12 4 17 13 17 27 0 14-3 23-13 26-16 5-30 8-44 14-20 8-48 9-63-3C55 110 52 80 66 62Z"/>
+                                <path class="focinho" d="M136 53c14 1 26 2 36 5 12 4 17 13 17 27 0 14-3 23-13 26-16 5-28 7-40 12Z"/>
+                                <path class="luz" d="M80 59c16-6 44-4 66 0-22 0-46 1-66 7Z"/>
+                                <path class="tufo" d="M66 104l-6 5M72 112l-6 6M82 118l-5 6M62 94l-6 3"/>
+                                <g class="rosto">
+                                    <path class="nariz" d="M170 58c11 2 19 11 19 24-8 1-15-3-18-10-2-5-3-10-1-14Z"/>
+                                    <ellipse class="narina" cx="180" cy="71" rx="3" ry="4.4" transform="rotate(-28 180 71)"/>
+                                    <path class="boca boca-sorriso" d="M183 107c-10 6-24 8-35 5-5-1-9-4-10-9"/>
+                                    <path class="boca boca-duvida" d="M182 107c-9 0-14 5-22 4-6-1-10 1-14 5"/>
+                                    <g class="bigodes">
+                                        <circle cx="160" cy="92" r="1.3"/><circle cx="167" cy="96" r="1.3"/><circle cx="159" cy="100" r="1.3"/>
+                                    </g>
+                                    <ellipse class="bochecha" cx="118" cy="101" rx="11" ry="6.5"/>
+                                    <g class="olho-aberto">
+                                        <g clip-path="url(#capi-orbita)">
+                                            <ellipse class="olho" cx="113" cy="77" rx="8.4" ry="7.8"/>
+                                            <g class="brilho"><circle cx="116" cy="75" r="2.7"/><circle cx="110.5" cy="80" r="1.2"/></g>
+                                            <path class="palpebra" d="M100 50h26v22.500q-13-4-26 0Z"/>
+                                        </g>
+                                    </g>
+                                    <path class="olho-fechado" d="M104 78q9 6 18 0"/>
+                                    <path class="olho-sorriso" d="M103.5 80q9.5-12 19 0"/>
+                                    <path class="sobrancelha" d="M105 63q8-5 16-2"/>
+                                </g>
+                                <g class="orelha orelha-perto">
+                                    <path d="M67 68c-10-10-8-26 3-27 11 0 17 12 13 24Z"/>
+                                    <path class="orelha-dentro" d="M70 63c-5-7-4-15 1-16 6 0 9 8 7 14Z"/>
+                                </g>
+                            </g>
+                            <g clip-path="url(#capi-acima-da-tina)"><g class="braco-queixo">
+                                <path class="braco" d="M128 168c-2-16 2-28 12-38l16 7c-5 9-7 20-6 31Z"/>
+                                <path class="pata" d="M137 133c-2-8 4-13 12-12 9 0 15 4 13 9-1 4-6 4-8 4 0 4-4 6-8 5-5 0-8-2-9-6Z"/>
+                                <path class="dedos" d="M153 126l7 1M152 131l5 0.5"/>
+                            </g></g>
                         </g>
-                        <g class="detalhe detalhe-pensando">
-                            <circle cx="81" cy="22" r="1.7"/>
-                            <circle cx="86" cy="16" r="2.2"/>
-                            <circle cx="89" cy="10.5" r="2.6"/>
+                        <path class="onda" d="M24 153q9.5-4 19 0t19 0 19 0 19 0 19 0 19 0 19 0 19 0"/>
+                        <g class="respingos">
+                            <path d="M22 140c-4-6 0-9 1-12 2 3 6 7 3 12-1 2-3 2-4 0Z"/>
+                            <path d="M178 138c-4-6 0-9 1-12 2 3 6 7 3 12-1 2-3 2-4 0Z"/>
+                            <path d="M36 132c-3-4 0-7 1-9 1 2 4 5 2 9-1 1-2 1-3 0Z"/>
+                            <path d="M165 134c-3-4 0-7 1-9 1 2 4 5 2 9-1 1-2 1-3 0Z"/>
                         </g>
+                        <path class="tina" d="M16 150a84 14 0 0 0 168 0l-9 38c-2 6-34 10-75 10s-73-4-75-10Z"/>
+                        <path class="ripas" d="M47 162l5 33M78 165l2 32M122 165l-2 32M153 162l-5 33"/>
+                        <path class="aro" d="M20.5 171c14 7 44 10.5 79.5 10.500s65.5-3.5 79.5-10.5"/>
+                        <path class="borda" d="M16 150a84 14 0 0 0 168 0"/>
+                        <g class="patas">
+                            <g class="pata-perto"><path class="pata" d="M80 158c-1-9 5-13 13-13s15 4 14 13c0 5-3 9-6 7-1 4-6 4-7 1-2 3-7 3-8-1-3 1-6-2-6-7Z"/><path class="dedos" d="M87 159v6M94 160v6M101 159v6"/></g>
+                            <g class="pata-longe"><path class="pata" d="M130 156c-1-8 4-12 11-12s13 4 12 12c0 5-3 8-5 6-1 3-5 3-6 1-2 3-6 2-7-1-2 1-5-1-5-6Z"/><path class="dedos" d="M136 156v6M142 157v6M148 156v6"/></g>
+                        </g>
+                        <g class="pensamento"><circle cx="172" cy="46" r="3"/><circle cx="181" cy="34" r="4.5"/><circle cx="191" cy="18" r="6.5"/></g>
+                        <g class="sono"><path d="M160 40h9l-9 10h9"/><path d="M176 20h12l-12 13h12"/></g>
                     </svg>
                     <span id="nome-tutor">Capi</span>
                 </div>

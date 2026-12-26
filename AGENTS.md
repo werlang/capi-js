@@ -12,8 +12,10 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 |---|---|
 | `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-inicio`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
 | `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
+| `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
 | `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (upload/drag-drop/clipboard/paste), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
 | `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`. |
 | `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
 | `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts">` via `srcdoc` e controla o retrato do passo a passo. |

@@ -74,36 +74,54 @@ O código do aluno roda em um `iframe` isolado (`sandbox="allow-scripts"`):
 - A gravação do passo a passo guarda até **1.500 passos** por vez; laços infinitos são interrompidos em ~3 segundos.
 - Funções de seta curtas sem chaves (`x => x * 2`) contam como um passo só.
 
-## Como dividir pedagogicamente
+## Diretrizes didáticas (obrigatórias)
 
+Um bom `tutor.json` não é apenas tecnicamente válido: ele conduz o aluno sem sobrecarga cognitiva, separando **entender o conceito** de **aplicar no exercício**.
+
+### 1. Separe conceito de prática (regra principal)
+- **Etapa de conceito (standalone, sem `objetivos`):** sempre que introduzir um conceito novo ou uma armadilha clássica (DOM, eventos, escopo de variável, `if`, laços, arrays), crie **uma etapa própria só com blocos** (sem editor ao lado).
+  - Combine um bloco demonstrativo (`animacao` ou `experimento`) com um bloco que exige ação do aluno (`quiz` ou `ordenar`, que conclui a etapa) — ou use um `ordenar` direto quando o conceito for curto.
+  - Aqui **é ótimo usar um exemplo análogo** (ex.: trocar um `#titulo`, clicar numa `#campainha`, um contador mínimo) para ensinar o padrão sem entregar a cola pronta do exercício.
+- **Etapa de prática (com `objetivos`):** o editor e a página do exercício estão abertos — mantenha o painel lateral **limpo e 100% conectado ao exercício**.
+  - **Nunca misture** `animacao`, `ordenar`, `quiz` ou `experimento` de outro exemplo dentro de uma etapa com código: dois códigos diferentes na mesma tela confundem o aluno e geram excesso de informação.
+  - Em etapas com código, use no máximo um bloco leve de apoio **do próprio exercício**: um `info` recolhível (ex.: resumo do HTML/IDs ou convite ao *Passo a passo*) e/ou uma `aposta` curta sobre o comportamento que o aluno está prestes a construir.
+- **Ritmo Conceito → Prática:** alterne *etapa curta de conceito (sem código)* → *etapa de prática no exercício (com código)*. Se a etapa seguinte apenas combina conceitos já vistos, vá direto para o código.
+
+### 2. Controle a carga cognitiva
 - **Uma ideia nova por etapa.** Se precisar dizer "e também", divida em duas etapas.
-- De **3 a 8 etapas**, cada uma com 1 a 5 linhas novas de código.
-- **Toda etapa termina com algo visível funcionando.**
-- A primeira etapa é uma vitória rápida. A última junta tudo com menos orientação.
-- Cada etapa continua o código da anterior; a `solucao` da última equivale ao exercício completo.
-- Conceito novo ou difícil ganha uma etapa só de blocos (`quiz` ou `ordenar`, que concluem a etapa) antes de pedir código.
-- Varie os blocos; não repita o mesmo tipo em duas etapas seguidas sem motivo.
-- Em etapas com laço, condição ou variável que muda, convide o aluno a usar **Passo a passo** e o painel de variáveis (e use `paradas` quando ajudar).
+- De **3 a 8 etapas** no total (contando etapas de conceito e de prática); cada etapa com código pede apenas **1 a 5 linhas novas** e **2 a 4 objetivos obrigatórios** (mais 0 ou 1 `extra: true` opcional).
+- **Vitória rápida no início:** a primeira etapa de prática deve dar resultado visível com pouquíssimas linhas. A última etapa junta tudo com menos orientação.
+- **HTML sempre à mão:** na primeira etapa com código (e sempre que novos elementos entrarem em cena), inclua um bloco `info` recolhível com os IDs/classes reais que o aluno vai precisar, para ninguém ter que adivinhar seletores.
+- **Progresso contínuo:** cada etapa com código continua o código da anterior; a `solucao` da última etapa equivale ao exercício completo.
+- **Variedade sem excesso:** varie os tipos de bloco ao longo do tutorial e evite repetir o mesmo tipo em duas etapas seguidas sem motivo.
+- **Passo a passo com propósito:** em etapas com estado que muda (`let`, `if`, laços), use `paradas` em um trecho que já exista no código de partida e convide o aluno (em um bloco `info` curto) a usar **Passo a passo** e observar o painel **Variáveis**.
 
-## Como o tutor fala
-
-- PT-BR correto e acentuado, frases curtas, tom de colega mais experiente. Até 3 frases por `fala`.
-- Use os nomes reais das variáveis, funções e IDs do exercício.
-- Sem elogio vazio, sem ironia e sem culpar o aluno.
-- `vitoria` explica o que foi aprendido, não só "parabéns".
-- `erro` diz o que foi feito, o que apareceu (`{recebido}`) e onde olhar.
-- `dicas` vão da ideia ao código; a última quase entrega a linha.
+### 3. Feedback diagnóstico e escada de dicas
+- **PT-BR natural e direto:** acentuação correta, frases curtas, tom de colega mais experiente. Até **3 frases por `fala`**.
+- **Sem jargão solto:** todo termo técnico novo precisa aparecer explicado/demonstrado antes de ser cobrado.
+- **Nomes reais na prática:** nas etapas com código, `fala`, `objetivos`, `dicas`, `ajudas` e `erro` devem usar os nomes reais das variáveis, funções e IDs do exercício.
+- **Erros úteis (`erro` e `ajudas`):** antecipe de 2 a 4 enganos típicos de iniciantes naquela etapa (ex.: esquecer `.textContent`, usar `=` no `if`, declarar `let` dentro do evento, errar maiúsculas/minúsculas). O `erro` deve dizer o que foi feito, o que apareceu (`{recebido}`) e onde olhar — sem culpar o aluno e sem ironia.
+- **Escada de 3 `dicas`:**
+  1. **Conceitual:** lembra a ideia ou onde mexer;
+  2. **Estrutural:** mostra o formato/sintaxe sem entregar pronta;
+  3. **Quase-solução:** indica praticamente a linha exata a escrever.
+- **`vitoria` que consolida:** explique em 1–2 frases o que o aluno acabou de aprender, não apenas "parabéns".
 
 ## Verificação antes de entregar
 
-1. **Verificação de formato:** garanta que o JSON é válido, tem `versao: 1`, `html` não vazio, IDs únicos, `paradas` válidas e todas as verificações com `objetivo` existente e `erro` preenchido.
-2. **Solução vs. código inicial:** simule mentalmente (ou rode com `conferir.mjs` / `?conferir` se tiver acesso ao repositório) para confirmar que:
+1. **Verificação de formato:** garanta que o JSON é válido, tem `versao: 1`, `html` não vazio, IDs únicos, `paradas` válidas (apenas trechos já presentes no código de partida da etapa) e todas as verificações com `objetivo` existente e `erro` preenchido.
+2. **Verificação didática:** confira que:
+   - nenhuma etapa com `objetivos` mistura `animacao`, `ordenar`, `quiz` ou `experimento` desconexo do exercício;
+   - toda etapa sem `objetivos` tem um `quiz` ou `ordenar` para poder ser concluída;
+   - cada etapa com código tem foco único (1 a 5 linhas novas) e `dicas` em progressão clara;
+   - o aluno tem acesso aos IDs/classes do HTML antes de precisar digitá-los.
+3. **Solução vs. código inicial:** simule mentalmente (ou rode com `conferir.mjs` / `?conferir` se tiver acesso ao repositório) para confirmar que:
    - a `solucao` de cada etapa passa em **todos** os objetivos da etapa;
    - o código de partida **não** passa sozinho em todos os objetivos obrigatórios;
    - nenhuma `ajuda` (sem `seErro`) dispara contra a `solucao`;
    - cada `ajuda` dispara com o erro típico que descreve.
-3. **Verificação de comportamentos:** prefira conferir o comportamento na página (`roteiro`) em vez de travar o aluno com `padrao` rígido. Teste também casos negativos (ex.: clique antes da hora, campo vazio, valor limite) e mais de um valor quando possível.
-4. **Remoção de dependências:** confirme que o `"html"` não depende de arquivos locais inexistentes (`style.css`, `script.js` locais) e que o JSON funciona sozinho ao ser colado ou enviado no Tutor JS.
+4. **Verificação de comportamentos:** prefira conferir o comportamento na página (`roteiro`) em vez de travar o aluno com `padrao` rígido. Teste também casos negativos (ex.: clique antes da hora, campo vazio, valor limite) e mais de um valor quando possível.
+5. **Remoção de dependências:** confirme que o `"html"` não depende de arquivos locais inexistentes (`style.css`, `script.js` locais) e que o JSON funciona sozinho ao ser colado ou enviado no Tutor JS.
 
 ## Saída esperada
 

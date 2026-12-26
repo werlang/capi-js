@@ -98,6 +98,19 @@ Use `?json=<url-do-json>&embed=1`. O parâmetro `embed=1` esconde o botão **Tro
 
 ---
 
+## Como rodar localmente (Docker)
+
+Suba um servidor estático local com Docker Compose:
+
+```bash
+docker compose up
+```
+
+Depois abra `http://localhost:8080` (ou `http://localhost:8080/?exercicio=exemplos/placar`).
+Para usar outra porta: `PORT=3000 docker compose up`.
+
+---
+
 ## Como publicar no GitHub Pages
 
 1. Suba este repositório para o GitHub.

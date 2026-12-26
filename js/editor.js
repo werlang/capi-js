@@ -1,0 +1,158 @@
+import { criar } from './texto.js';
+import { rastrear } from './rastreador.js';
+
+const PECAS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(const|let|var|function|return|if|else|for|while|of|in|new|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\()/g;
+const CLASSES = ['comentario', 'texto', 'palavra', 'numero', 'funcao'];
+
+/** Pinta o código, uma linha por elemento. */
+export function pintarCodigo(lugar, codigo, acesas = []) {
+    const linhas = [criar('span', 'linha')];
+    const acrescentar = (texto, classe) => texto.split('\n').forEach(function(parte, indice) {
+        if (indice) linhas.push(criar('span', 'linha'));
+        if (parte) linhas.at(-1).append(classe ? criar('span', `cor-${classe}`, parte) : parte);
+    });
+    let fim = 0;
+    for (const peca of codigo.matchAll(PECAS)) {
+        acrescentar(codigo.slice(fim, peca.index));
+        acrescentar(peca[0], CLASSES[peca.slice(1).findIndex(grupo => grupo !== undefined)]);
+        fim = peca.index + peca[0].length;
+    }
+    acrescentar(codigo.slice(fim));
+    acesas.forEach(numero => linhas[numero - 1]?.classList.add('acesa'));
+    lugar.replaceChildren(...linhas);
+}
+
+/** Editor simples: um textarea transparente sobre o código pintado. */
+export class Editor {
+    #campo = criar('textarea');
+    #pintura = criar('pre');
+    #soltarTab = false;
+    #relogio;
+    #calha = criar('div', 'calha');
+    #anterior = '';
+    #parada = null;
+    /** Linhas com ponto de parada. */
+    pontos = new Set();
+
+    constructor(lugar, { aoMudar, aoExecutar }) {
+        this.#campo.spellcheck = false;
+        this.#campo.setAttribute('aria-label', 'Seu código JavaScript. Tab recua a linha; aperte Esc e depois Tab para sair do editor. F9 marca um ponto de parada na linha.');
+        this.#campo.setAttribute('autocapitalize', 'off');
+        this.#pintura.setAttribute('aria-hidden', 'true');
+        const folha = criar('div', 'folha');
+        folha.append(this.#pintura, this.#campo, this.#calha);
+        lugar.append(folha);
+
+        this.#campo.addEventListener('input', () => {
+            this.#moverPontos();
+            this.#pintar();
+            aoMudar(this.codigo);
+        });
+        this.#campo.addEventListener('keydown', evento => {
+            if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
+                evento.preventDefault();
+                aoExecutar();
+            } else if (evento.key === 'F9') {
+                evento.preventDefault();
+                this.alternarPonto(this.#campo.value.slice(0, this.#campo.selectionStart).split('\n').length);
+            } else if (evento.key === 'Escape') {
+                this.#soltarTab = true;
+            } else if (evento.key === 'Tab' && !evento.shiftKey && !this.#soltarTab) {
+                evento.preventDefault();
+                this.#inserir('    ');
+            } else if (evento.key === 'Enter') {
+                evento.preventDefault();
+                this.#novaLinha();
+            } else if (evento.key !== 'Shift') {
+                this.#soltarTab = false;
+            }
+        });
+        this.#campo.addEventListener('blur', () => { this.#soltarTab = false; });
+    }
+
+    get codigo() {
+        return this.#campo.value;
+    }
+
+    set codigo(valor) {
+        this.#campo.value = valor;
+        this.#moverPontos();
+        this.#pintar();
+    }
+
+    /** Acende linhas por alguns segundos. */
+    acender(linhas) {
+        this.#pintar(linhas);
+        clearTimeout(this.#relogio);
+        this.#relogio = setTimeout(() => this.#pintar(), 5000);
+    }
+
+    /** Destaca a linha em que o passo a passo está; null tira o destaque. */
+    parar(linha) {
+        this.#parada = linha;
+        this.#pintar();
+        this.#pintura.children[linha - 1]?.scrollIntoView({ block: 'nearest' });
+    }
+
+    /** Põe ou tira um ponto de parada. Linha sem instrução passa a marca para a próxima que tenha. */
+    alternarPonto(linha) {
+        if (this.pontos.has(linha)) this.pontos.delete(linha);
+        else this.pontos.add(rastrear(this.codigo)?.linhas.find(possivel => possivel >= linha) ?? linha);
+        this.#pintar();
+    }
+
+    /** Marca as linhas que contêm um dos trechos. */
+    marcarTrechos(trechos) {
+        this.pontos.clear();
+        this.codigo.split('\n').forEach((linha, i) => {
+            if (trechos.some(trecho => linha.includes(trecho))) this.pontos.add(i + 1);
+        });
+        this.#pintar();
+    }
+
+    /** Quando linhas entram ou saem, os pontos acompanham o código deles. */
+    #moverPontos() {
+        const antes = this.#anterior.split('\n');
+        const agora = this.#campo.value.split('\n');
+        this.#anterior = this.#campo.value;
+        const diferenca = agora.length - antes.length;
+        if (!this.pontos.size || !diferenca) return;
+        let iguais = 0;
+        while (iguais < antes.length && antes[iguais] === agora[iguais]) iguais++;
+        const movidos = [...this.pontos].map(ponto => (ponto <= iguais ? ponto : ponto + diferenca));
+        this.pontos = new Set(movidos.filter(ponto => ponto >= 1 && ponto <= agora.length));
+    }
+
+    #inserir(texto) {
+        // execCommand é antigo, mas é o único jeito de manter o Ctrl+Z do navegador.
+        if (!document.execCommand('insertText', false, texto)) {
+            this.#campo.setRangeText(texto, this.#campo.selectionStart, this.#campo.selectionEnd, 'end');
+            this.#campo.dispatchEvent(new Event('input'));
+        }
+    }
+
+    /** Quebra a linha mantendo o recuo, com um nível a mais depois de abrir chave. */
+    #novaLinha() {
+        const antes = this.#campo.value.slice(0, this.#campo.selectionStart);
+        const linha = antes.slice(antes.lastIndexOf('\n') + 1);
+        this.#inserir(`\n${linha.match(/^\s*/)[0]}${/\{\s*$/.test(linha) ? '    ' : ''}`);
+    }
+
+    #pintar(acesas) {
+        pintarCodigo(this.#pintura, this.#campo.value, acesas);
+        this.#pintura.children[this.#parada - 1]?.classList.add('parada');
+        this.#calha.replaceChildren(...[...this.#pintura.children].map((_, i) => {
+            const linha = i + 1;
+            const marcada = this.pontos.has(linha);
+            const botao = criar('button', marcada ? 'com-ponto' : '', String(linha));
+            botao.type = 'button';
+            // Fora da ordem do Tab, que teria uma parada por linha: no teclado, use F9.
+            botao.tabIndex = -1;
+            botao.setAttribute('aria-pressed', String(marcada));
+            botao.setAttribute('aria-label', `Ponto de parada na linha ${linha}`);
+            botao.title = 'Parar nesta linha (F9)';
+            botao.addEventListener('click', () => this.alternarPonto(linha));
+            return botao;
+        }));
+    }
+}

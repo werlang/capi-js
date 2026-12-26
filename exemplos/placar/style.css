@@ -1,0 +1,48 @@
+body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    margin: 0;
+    font-family: system-ui, sans-serif;
+    background: #24405c;
+}
+
+.placar {
+    width: min(82vw, 320px);
+    padding: 20px;
+    border-radius: 16px;
+    background: #fff;
+    text-align: center;
+}
+
+h1 {
+    margin: 0;
+    font-size: 1.2rem;
+}
+
+#pontos {
+    margin: 10px 0;
+    border-radius: 10px;
+    background: #14202b;
+    color: #ffcf4a;
+    font: 700 3.5rem/1.4 monospace;
+}
+
+.vitoria #pontos {
+    background: #14784a;
+    color: #fff;
+}
+
+button {
+    padding: 12px 20px;
+    border: 0;
+    border-radius: 10px;
+    background: #24405c;
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.5;
+}

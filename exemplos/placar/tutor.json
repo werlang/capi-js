@@ -1,0 +1,213 @@
+{
+    "versao": 1,
+    "titulo": "Placar da gincana",
+    "tutor": { "nome": "Capi" },
+    "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Placar da gincana</title>\n</head>\n<body>\n    <main class=\"placar\">\n        <h1>Gincana da turma</h1>\n        <p id=\"pontos\">--</p>\n        <p id=\"aviso\">Aguardando o placar</p>\n        <button id=\"btn-ponto\" type=\"button\">Marcar ponto</button>\n    </main>\n</body>\n</html>\n",
+    "css": "body {\n    display: grid;\n    place-items: center;\n    min-height: 100vh;\n    margin: 0;\n    font-family: system-ui, sans-serif;\n    background: #24405c;\n}\n\n.placar {\n    width: min(82vw, 320px);\n    padding: 20px;\n    border-radius: 16px;\n    background: #fff;\n    text-align: center;\n}\n\nh1 {\n    margin: 0;\n    font-size: 1.2rem;\n}\n\n#pontos {\n    margin: 10px 0;\n    border-radius: 10px;\n    background: #14202b;\n    color: #ffcf4a;\n    font: 700 3.5rem/1.4 monospace;\n}\n\n.vitoria #pontos {\n    background: #14784a;\n    color: #fff;\n}\n\nbutton {\n    padding: 12px 20px;\n    border: 0;\n    border-radius: 10px;\n    background: #24405c;\n    color: #fff;\n    font: inherit;\n    cursor: pointer;\n}\n\nbutton:disabled {\n    opacity: 0.5;\n}\n",
+    "abertura": "Oi, eu sou a Capi! O placar da gincana está apagado e a turma já chegou. Em cinco etapas curtas, você vai fazer ele funcionar.",
+    "etapas": [
+        {
+            "id": "acender",
+            "titulo": "Acenda o placar",
+            "aprende": "Achar um elemento e mudar o texto dele",
+            "fala": "O placar mostra `--`. Para mudar isso, o JavaScript faz duas coisas: **acha** o elemento e **troca** o texto dele.",
+            "blocos": [
+                {
+                    "tipo": "animacao",
+                    "titulo": "Veja as duas coisas acontecendo",
+                    "codigo": "const titulo = document.querySelector('#titulo');\ntitulo.textContent = 'Oi, turma!';",
+                    "quadros": [
+                        { "linha": 1, "tela": "...", "nota": "O `querySelector` procura na página quem tem o id `titulo`. O `#` quer dizer id." },
+                        { "linha": 1, "memoria": { "titulo": "<h1>" }, "tela": "...", "nota": "Achou! A variável `titulo` agora aponta para o elemento. Na tela, nada mudou ainda." },
+                        { "linha": 2, "memoria": { "titulo": "<h1>" }, "tela": "Oi, turma!", "nota": "`textContent` é o texto do elemento. Ao receber outro valor, a tela muda na hora." }
+                    ]
+                },
+                {
+                    "tipo": "info",
+                    "titulo": "Qual é o HTML do placar?",
+                    "texto": "Os ids são os nomes que você vai procurar:",
+                    "codigo": "<p id=\"pontos\">--</p>\n<p id=\"aviso\">Aguardando o placar</p>\n<button id=\"btn-ponto\">Marcar ponto</button>"
+                }
+            ],
+            "inicio": "const pontosNaTela = document.querySelector('#pontos');\nconst aviso = document.querySelector('#aviso');\n\n// Troque os textos aqui embaixo.\n",
+            "objetivos": [
+                { "id": "zero", "texto": "Mostre `0` em `#pontos`", "erro": "O placar está mostrando `{recebido}`, e deveria mostrar `0`. Mude o `textContent` de `pontosNaTela`." },
+                { "id": "aviso", "texto": "Mostre `Valendo!` em `#aviso`", "erro": "O aviso diz `{recebido}`. Ele precisa dizer `Valendo!`, com o ponto de exclamação." }
+            ],
+            "ajudas": [
+                { "seCodigo": "(pontosNaTela|aviso)\\s*=\\s*['\"\\d]", "seFalta": "textContent", "fala": "Assim você troca a variável inteira, não o texto. Falta dizer qual parte do elemento muda: `.textContent`." },
+                { "seCodigo": "textcontent|TextContent|textContet", "fala": "Olhe com lupa o nome `textContent`: só o **C** é maiúsculo." }
+            ],
+            "dicas": [
+                "A variável `pontosNaTela` já aponta para o elemento. Falta mudar o texto dela.",
+                "O formato é `variavel.textContent = valor;`. Números não precisam de aspas; textos, sim.",
+                "Comece com `pontosNaTela.textContent = 0;` e faça uma linha parecida para o `aviso`."
+            ],
+            "roteiro": [
+                { "verifica": "texto", "alvo": "#pontos", "igual": "0", "objetivo": "zero" },
+                { "verifica": "texto", "alvo": "#aviso", "igual": "Valendo!", "objetivo": "aviso" }
+            ],
+            "solucao": "const pontosNaTela = document.querySelector('#pontos');\nconst aviso = document.querySelector('#aviso');\n\n// Troque os textos aqui embaixo.\npontosNaTela.textContent = 0;\naviso.textContent = 'Valendo!';\n",
+            "vitoria": "Acendeu! Achar e trocar: quase tudo o que o JavaScript faz numa página começa assim."
+        },
+        {
+            "id": "clique",
+            "titulo": "O botão responde",
+            "aprende": "Reagir a um clique",
+            "fala": "O botão existe, mas ninguém contou a ele o que fazer. `addEventListener` deixa um recado: **quando** clicarem, **rode** esta função.",
+            "blocos": [
+                {
+                    "tipo": "ordenar",
+                    "pedido": "Monte o recado: ao clicar na campainha, mostrar \"Ding!\"",
+                    "linhas": [
+                        "const campainha = document.querySelector('#campainha');",
+                        "campainha.addEventListener('click', function() {",
+                        "    campainha.textContent = 'Ding!';",
+                        "});"
+                    ],
+                    "retorno": "Isso! Primeiro achar, depois deixar o recado. O que está entre as chaves espera o clique."
+                }
+            ],
+            "objetivos": [
+                { "id": "ouvir", "texto": "Use `addEventListener` no botão `#btn-ponto`", "padrao": "\\.addEventListener\\(\\s*['\"]click['\"]" },
+                { "id": "espera", "texto": "Antes do clique, o placar mostra `0`", "erro": "O placar já começou em `{recebido}`. O que muda no clique precisa ficar dentro das chaves da função." },
+                { "id": "um", "texto": "Depois do clique, mostra `1`", "erro": "Cliquei no botão e o placar ficou em `{recebido}`. Dentro da função, coloque `1` no texto de `pontosNaTela`." }
+            ],
+            "ajudas": [
+                { "seCodigo": "addEventListener\\(\\s*['\"]onclick", "fala": "O nome do evento é só `click`, sem o `on`." },
+                { "seCodigo": "addEventListener\\(\\s*click", "fala": "O nome do evento é um texto, então precisa de aspas: `'click'`." },
+                { "seCodigo": "addeventlistener|addEventlistener|AddEventListener", "fala": "Confira as maiúsculas: `addEventListener`, com **E** e **L** grandes." }
+            ],
+            "dicas": [
+                "Ache o botão como você achou o placar: `const btnPonto = document.querySelector('#btn-ponto');`",
+                "O recado tem este formato: `btnPonto.addEventListener('click', function() { ... });`",
+                "Entre as chaves, escreva `pontosNaTela.textContent = 1;`"
+            ],
+            "roteiro": [
+                { "verifica": "texto", "alvo": "#pontos", "igual": "0", "objetivo": "espera" },
+                { "acao": "clicar", "alvo": "#btn-ponto" },
+                { "verifica": "texto", "alvo": "#pontos", "igual": "1", "objetivo": "um" }
+            ],
+            "solucao": "const pontosNaTela = document.querySelector('#pontos');\nconst aviso = document.querySelector('#aviso');\nconst btnPonto = document.querySelector('#btn-ponto');\n\npontosNaTela.textContent = 0;\naviso.textContent = 'Valendo!';\n\nbtnPonto.addEventListener('click', function() {\n    pontosNaTela.textContent = 1;\n});\n",
+            "vitoria": "O botão ganhou vida. Agora clique nele de novo, na página. Percebeu o problema?"
+        },
+        {
+            "id": "memoria",
+            "titulo": "Onde mora a memória",
+            "aprende": "Escolher onde criar uma variável",
+            "fala": "O placar para no 1 porque não lembra de nada. Quem lembra é uma **variável**. Mas o lugar onde ela nasce muda tudo.",
+            "blocos": [
+                {
+                    "tipo": "animacao",
+                    "titulo": "Um contador esquecido",
+                    "codigo": "botao.addEventListener('click', function() {\n    let total = 0;\n    total = total + 1;\n    tela.textContent = total;\n});",
+                    "quadros": [
+                        { "linha": 1, "tela": "0", "nota": "Primeiro clique: a função começa a rodar." },
+                        { "linha": 2, "memoria": { "total": 0 }, "tela": "0", "nota": "Nasce a variável `total`, valendo 0." },
+                        { "linha": 3, "memoria": { "total": 1 }, "tela": "0", "nota": "Ela soma 1." },
+                        { "linha": 4, "memoria": { "total": 1 }, "tela": "1", "nota": "A tela mostra 1. Tudo certo até aqui." },
+                        { "linha": 5, "tela": "1", "nota": "A função terminou, e `total` **deixou de existir**. Ela só vivia ali dentro." },
+                        { "linha": 2, "memoria": { "total": 0 }, "tela": "1", "nota": "Segundo clique: nasce outra `total`, de novo valendo 0." }
+                    ]
+                },
+                {
+                    "tipo": "quiz",
+                    "pergunta": "O que a tela mostra depois do terceiro clique nesse contador?",
+                    "correta": 1,
+                    "opcoes": [
+                        { "texto": "`3`", "retorno": "Seria 3 se `total` lembrasse dos cliques. Volte à animação e veja o que acontece com ela no fim da função." },
+                        { "texto": "`1`", "retorno": "Isso. A cada clique ela nasce em 0 e chega a 1. Para lembrar, precisa nascer **fora** da função." },
+                        { "texto": "`0`", "retorno": "Quase: ela nasce em 0, mas ainda soma 1 antes de aparecer na tela." }
+                    ]
+                }
+            ],
+            "vitoria": "Você achou o segredo: variável criada fora do evento lembra; criada dentro, esquece."
+        },
+        {
+            "id": "somar",
+            "titulo": "O placar lembra",
+            "aprende": "Guardar um valor entre os cliques",
+            "fala": "Agora no seu placar. Crie `pontos` no lugar certo, some 1 a cada clique e mostre o resultado.",
+            "objetivos": [
+                { "id": "criar", "texto": "Crie a variável `pontos` com `let`", "padrao": "\\blet\\s+pontos\\b" },
+                { "id": "primeiro", "texto": "Um clique mostra `1`", "erro": "Depois de um clique, o placar mostrou `{recebido}`. Some 1 em `pontos` e só então mostre o valor." },
+                { "id": "terceiro", "texto": "Três cliques mostram `3`", "erro": "Cliquei três vezes e o placar mostrou `{recebido}`. Ele está lembrando do valor anterior?" }
+            ],
+            "ajudas": [
+                { "seCodigo": "function\\s*\\(\\s*\\)\\s*\\{[^}]*let\\s+pontos", "fala": "Sua variável `pontos` nasce **dentro** da função. Lembra do contador esquecido? Leve o `let` para cima do evento." },
+                { "seCodigo": "const\\s+pontos\\b", "fala": "`const` cria um valor que não muda. Como os pontos vão mudar, use `let`." },
+                { "seCodigo": "pontosNaTela\\.textContent\\s*\\+\\s*1", "fala": "O texto da tela é texto: `'1' + 1` vira `11`. Faça a conta na variável `pontos` e depois mostre." }
+            ],
+            "dicas": [
+                "Acima do `addEventListener`, escreva `let pontos = 0;`",
+                "Dentro da função, some: `pontos = pontos + 1;`",
+                "Depois da soma, troque o `1` fixo pela variável: `pontosNaTela.textContent = pontos;`"
+            ],
+            "roteiro": [
+                { "acao": "clicar", "alvo": "#btn-ponto" },
+                { "verifica": "texto", "alvo": "#pontos", "igual": "1", "objetivo": "primeiro" },
+                { "acao": "clicar", "alvo": "#btn-ponto", "vezes": 2 },
+                { "verifica": "texto", "alvo": "#pontos", "igual": "3", "objetivo": "terceiro" }
+            ],
+            "solucao": "const pontosNaTela = document.querySelector('#pontos');\nconst aviso = document.querySelector('#aviso');\nconst btnPonto = document.querySelector('#btn-ponto');\n\n// Fica fora do evento para lembrar o valor entre um clique e outro.\nlet pontos = 0;\n\npontosNaTela.textContent = pontos;\naviso.textContent = 'Valendo!';\n\nbtnPonto.addEventListener('click', function() {\n    pontos = pontos + 1;\n    pontosNaTela.textContent = pontos;\n});\n",
+            "vitoria": "Agora ele lembra! A variável guarda o valor, e a tela só mostra."
+        },
+        {
+            "id": "fim",
+            "paradas": ["pontos = pontos + 1"],
+            "titulo": "Fim de jogo",
+            "aprende": "Decidir com if",
+            "fala": "Quem faz 5 pontos vence. Depois de cada soma, o código precisa **perguntar**: já chegou a 5? É o trabalho do `if`.",
+            "blocos": [
+                {
+                    "tipo": "aposta",
+                    "pergunta": "Com o botão desligado no 5, o que acontece no sexto clique?",
+                    "opcoes": ["O placar vai para 6", "Nada acontece", "O placar volta para 0"],
+                    "correta": 1,
+                    "porque": "Um botão com `disabled = true` não dispara mais o evento de clique, então a função nem roda."
+                },
+                {
+                    "tipo": "info",
+                    "titulo": "Quer ver o `if` decidindo?",
+                    "texto": "Clique no número da linha que soma os pontos para marcá-la em laranja, se ela ainda não estiver. Aperte **Passo a passo** e clique em Marcar ponto na página: o código para ali. Siga com **Próximo passo** e observe `pontos` nas variáveis."
+                }
+            ],
+            "objetivos": [
+                { "id": "perguntar", "texto": "Compare `pontos` com um `if`", "padrao": "if\\s*\\([^)]*pontos" },
+                { "id": "ainda-nao", "texto": "Com 4 pontos, o aviso continua `Valendo!`", "erro": "Com 4 pontos, o aviso já dizia `{recebido}`. Ele só pode mudar dentro do `if`." },
+                { "id": "avisar", "texto": "Com 5 pontos, o aviso vira `Fim de jogo!`", "erro": "Cheguei a 5 pontos e o aviso dizia `{recebido}`. Mude o texto dele dentro do `if`." },
+                { "id": "travar", "texto": "O sexto clique não soma mais", "erro": "Cliquei a sexta vez e o placar foi para `{recebido}`. Desligue o botão com `btnPonto.disabled = true;`" },
+                { "id": "festa", "texto": "Dê a classe `vitoria` ao elemento `.placar`", "extra": true, "erro": "O elemento `.placar` ainda não tem a classe `vitoria`." }
+            ],
+            "ajudas": [
+                { "seCodigo": "if\\s*\\(\\s*pontos\\s*=\\s*\\d", "fala": "Cuidado: um `=` sozinho **guarda** um valor. Para **comparar**, use `===`." },
+                { "seCodigo": "if\\s*\\(\\s*pontos\\s*===?\\s*['\"]5['\"]", "fala": "`pontos` é um número. Compare com `5`, sem aspas." },
+                { "seCodigo": "\\}\\);.*if\\s*\\([^)]*pontos", "fala": "Seu `if` está depois do `});`, fora do evento. Ali ele roda uma vez só, no começo. Leve-o para dentro da função." }
+            ],
+            "dicas": [
+                "O `if` vai dentro da função do clique, depois de mostrar os pontos.",
+                "O formato é `if (pontos === 5) { ... }`",
+                "Entre as chaves do `if`: `aviso.textContent = 'Fim de jogo!';` e `btnPonto.disabled = true;`"
+            ],
+            "roteiro": [
+                { "acao": "clicar", "alvo": "#btn-ponto", "vezes": 4 },
+                { "verifica": "texto", "alvo": "#aviso", "igual": "Valendo!", "objetivo": "ainda-nao" },
+                { "acao": "clicar", "alvo": "#btn-ponto" },
+                { "verifica": "texto", "alvo": "#aviso", "igual": "Fim de jogo!", "objetivo": "avisar" },
+                { "verifica": "classe", "alvo": ".placar", "igual": "vitoria", "objetivo": "festa" },
+                { "acao": "clicar", "alvo": "#btn-ponto" },
+                { "verifica": "texto", "alvo": "#pontos", "igual": "5", "objetivo": "travar" }
+            ],
+            "solucao": "const placar = document.querySelector('.placar');\nconst pontosNaTela = document.querySelector('#pontos');\nconst aviso = document.querySelector('#aviso');\nconst btnPonto = document.querySelector('#btn-ponto');\n\n// Fica fora do evento para lembrar o valor entre um clique e outro.\nlet pontos = 0;\n\npontosNaTela.textContent = pontos;\naviso.textContent = 'Valendo!';\n\nbtnPonto.addEventListener('click', function() {\n    pontos = pontos + 1;\n    pontosNaTela.textContent = pontos;\n\n    // Quem chega a 5 pontos vence a gincana.\n    if (pontos === 5) {\n        aviso.textContent = 'Fim de jogo!';\n        placar.classList.add('vitoria');\n        btnPonto.disabled = true;\n    }\n});\n",
+            "vitoria": "Fim de jogo, e você venceu! Seu placar reage, lembra e decide."
+        }
+    ],
+    "final": {
+        "fala": "A gincana já pode começar. Repare: você nunca escreveu tudo de uma vez. Foi uma ideia por etapa, sempre testando.",
+        "desafios": [
+            "Crie um botão que tira um ponto, sem deixar o placar ficar negativo.",
+            "Faça um segundo placar, para o time adversário.",
+            "Crie o botão **Nova partida**, que volta tudo ao começo."
+        ]
+    }
+}

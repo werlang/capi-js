@@ -1,0 +1,91 @@
+# AGENTS.md — Tutor JS
+
+Especificação técnica para agentes que criam, mantêm, testam ou integram o **Tutor JS**.
+
+## 1. Propósito e arquitetura
+
+Aplicação web **100% estática**, sem etapa de build, sem dependências de runtime e compatível com **GitHub Pages** (`.nojekyll` na raiz). Escrita em HTML, CSS nativo (com nesting) e ES modules vanilla (`type="module"`).
+
+### Mapa de módulos
+
+| Caminho | Responsabilidade |
+|---|---|
+| `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-inicio`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
+| `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
+| `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
+| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (upload/drag-drop/clipboard/paste), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`. |
+| `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
+| `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts">` via `srcdoc` e controla o retrato do passo a passo. |
+| `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação/alert, execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
+| `js/rastreador.js` | Instrumentação sintática do JS do aluno (preservando contagem de linhas) para gravação passo a passo e inspeção de variáveis. |
+| `js/depurador.js` | Controles de reprodução da gravação (*Próximo passo*, *Voltar*, *Continuar*, *Sair*) e painel de variáveis com destaque de mudanças. |
+| `js/editor.js` | Editor em camadas (`textarea` + `<pre>` colorido + calha de números de linha clicáveis para pontos de parada / `F9`). |
+| `js/blocos.js` | Fábricas dos 6 tipos de bloco: `info`, `quiz`, `aposta`, `animacao`, `ordenar`, `experimento`. |
+| `js/conferencia.js` | Modo `?conferir` no navegador: testa `solucao` e `codigoDePartida` de cada etapa no palco real. |
+| `js/erros.js` | Tradução de mensagens de erro JS comuns para PT-BR. |
+| `js/texto.js` | Helpers de criação DOM e renderização segura de inline markdown (`` `código` `` e `**destaque**`, sem interpretar HTML). |
+| `conferir.mjs` | Validador CLI (Node): aceita `<arquivo.json>` ou `<pasta-do-exercicio>`. |
+| `testes/*.test.js` | Testes unitários executados com `node:test`. |
+
+## 2. Contrato de boot, URL e embed
+
+Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`:
+
+| Query string | Comportamento |
+|---|---|
+| *(nenhuma)* | Abre a tela inicial (`mostrarInicio()`): upload `.json`, drag-and-drop, botão clipboard, `<textarea>` manual (fallback e conferência) e catálogo opcional (`catalogo.json`). |
+| `?json=<url>` ou `?url=<url>` | Normaliza URL (`http:`/`https:` apenas; `github.com/<owner>/<repo>/blob/<ref>/<path>` → `raw.githubusercontent.com/...`), busca JSON, valida e abre. |
+| `?exercicio=<pasta\|url>` | Se URL `http(s)`, garante barra final e busca `<url>/tutor.json`. Se caminho relativo, valida `/^[\w.-]+(\/[\w.-]+)*$/` sem `..` e resolve relativo à raiz do `tutor-js` (não `../`). |
+| `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`, ocultando `#voltar-inicio` (`Trocar JSON`). |
+| `?conferir` | Executa `conferirTutorial` com as soluções de todas as etapas. |
+
+### Regras de carregamento autônomo vs. pasta
+- **Upload / clipboard / paste manual:** `montarPaginaDoConfig(..., { exigirHtmlInline: true })` exige `config.html` string não vazia; caso ausente, lança erro explícito.
+- **URL externa / pasta local:** se `config.html` estiver presente, usa inline sem fetch adicional; senão busca `new URL(config.pagina ?? 'index.html', base).href`.
+- **`<base href>` em `montarDocumento`:** inserido apenas quando `base` é string não vazia.
+- **Clipboard API:** `navigator.clipboard.readText()` pode falhar em HTTP, iframes ou permissão negada; sempre manter fallback para abertura e foco do `<textarea>` manual.
+- **`localStorage`:** todas as leituras/escritas em `tutor.js` ficam em `try/catch` (iframes cross-origin podem bloquear storage). Chave: `tutor:<idOrigem>` ou `tutor:local:<slug-do-titulo>`.
+- **Troca de tutorial:** `abrirTutorial` deve resetar `progresso = { feitas: [], codigos: {}, atual: null }` antes de `lerProgresso()`.
+
+## 3. Esquema e invariantes do `tutor.json`
+
+Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
+
+- **Raiz obrigatória:** `versao === 1`, `titulo`, `abertura`, `final.fala`, `etapas` (array não vazio).
+- **Raiz opcional:** `tutor.nome`, `html` (string não vazia quando presente), `css` (string), `base` (string), `pagina` (string não vazia), `alturaPagina`.
+- **Etapa:** `id` único (estável após publicação), `titulo`, `aprende`, `fala`, `vitoria`, ao menos `blocos` ou `objetivos`.
+- **Etapa com objetivos:** exige `solucao` e `dicas` não vazio; cada objetivo exige `id`, `texto` e **exatamente um** entre `padrao` (regex) ou verificação no `roteiro` (que exige `erro`).
+- **Ajudas:** exigem `fala` e ao menos uma condição (`seCodigo`, `seFalta`, `seErro`), todas regexes válidas. Nenhuma ajuda sem `seErro` deve disparar contra `etapa.solucao`.
+- **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based.
+- **Paradas:** `etapa.paradas` deve ser array de strings não vazias em etapa com objetivos.
+- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao']`.
+
+## 4. Segurança e sandbox
+
+- Executar código do aluno exclusivamente via `Palco` (`iframe` com `sandbox="allow-scripts"`, sem `allow-same-origin`).
+- Em `montarDocumento`, remover `<script>` e `<base>` originais do HTML do exercício, escapar `</` em `<style>` e escapar `<` como `\u003c` no payload JSON injetado.
+- Nunca usar `innerHTML` com texto não confiável de `tutor.json`; usar `escrever()` / `textContent` (`js/texto.js`).
+- Validar protocolo em `normalizarUrl`: rejeitar `javascript:`, `data:`, `file:` etc.
+
+## 5. Convenções de implementação
+
+- Não adicionar bundler, framework, transpilação ou dependências npm de runtime.
+- Manter módulos puros (`js/carregador.js`, `js/regras.js`, `js/rastreador.js`, `js/erros.js`) livres de referências ao DOM para teste direto no Node.
+- Manter textos de UI, comentários e documentação em PT-BR com ortografia/acentuação corretas.
+- Não usar `data-*` nem `dataset` para lógica de UI; preferir criação direta de nós e `addEventListener`.
+- Ao editar `js/regras.js`, `js/blocos.js`, `js/carregador.js` ou `tutor.json` de exemplo, atualizar testes em `testes/` e documentação correspondente (`FORMATO.md`, `PROMPT.md`, `README.md`).
+
+## 6. Validação (Docker)
+
+Neste ambiente não há Node instalado no host; execute via Docker:
+
+```bash
+# Testes unitários
+docker run --rm -v "$PWD:/app" -w /app node:24-alpine node --test testes/*.test.js
+
+# Validar um tutor.json (autônomo ou pasta)
+docker run --rm -v "$PWD:/app" -w /app node:24-alpine node conferir.mjs exemplos/placar/tutor.json
+```
+
+Para validar o comportamento visual/interativo de um tutorial novo, sirva a raiz por HTTP e abra `?json=<url>&conferir` (ou cole em *Colar JSON manualmente* → **Conferir soluções (professor)**).

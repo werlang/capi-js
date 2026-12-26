@@ -1,0 +1,136 @@
+# Formato do `tutor.json`
+
+O Tutor JS aceita o `tutor.json` de duas formas:
+
+- **Autônomo (recomendado):** com o HTML em `"html"` e o CSS em `"css"`. Funciona por **upload**, **área de transferência**, **URL externa (`?json=`)** e **iframe**.
+- **Em pasta:** ao lado do `index.html` (usa `"pagina"`, padrão `index.html`). Funciona com `?exercicio=`.
+
+Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML não é interpretado.
+
+## Parâmetros de endereço
+
+| Parâmetro | O que faz |
+|---|---|
+| `?json=<url>` ou `?url=<url>` | Carrega um `tutor.json` externo. Links `github.com/.../blob/...` são convertidos para `raw.githubusercontent.com`. |
+| `?exercicio=<pasta ou url>` | Carrega `<pasta>/tutor.json` relativo à raiz do tutor ou de uma URL externa. |
+| `?embed=1` | Modo embutido (Moodle/iframe): esconde o botão de trocar JSON. |
+| `?conferir` | Modo do professor: executa a solução de cada etapa e aponta falhas. |
+
+## Raiz
+
+| Campo | Obrigatório | O que é |
+|---|---|---|
+| `versao` | sim | Sempre `1`. |
+| `titulo` | sim | Nome do exercício. |
+| `tutor.nome` | não | Nome do personagem. O padrão é Capi. |
+| `html` | no modo autônomo | HTML completo da página do exercício. Scripts originais são ignorados pelo motor. |
+| `css` | não | CSS da página do exercício (injetado em `<style>`). |
+| `base` | não | URL base usada em `<base href="...">` para imagens/ativos relativos. |
+| `pagina` | não | Caminho do HTML no modo em pasta. O padrão é `index.html`. |
+| `alturaPagina` | não | Altura, em pixels, da amostra na abertura. |
+| `abertura` | sim | Boas-vindas do tutor. Aparece junto do exercício pronto. |
+| `etapas` | sim | Lista de etapas, em ordem. |
+| `final.fala` | sim | Despedida. |
+| `final.desafios` | não | Ideias para ir além. |
+
+## Etapa
+
+| Campo | Obrigatório | O que é |
+|---|---|---|
+| `id` | sim | Único no arquivo. Não mude depois de publicar: o progresso do aluno depende dele. |
+| `titulo`, `aprende` | sim | Nome da etapa e habilidade ganha. `aprende` aparece no diploma. |
+| `fala` | sim | A lição, em até 3 frases. |
+| `blocos` | não | Atividades, na ordem em que aparecem. |
+| `inicio` | na primeira com código | Código de partida. Sem ele, o aluno continua do próprio código. |
+| `objetivos` | não | O que fazer no código. Sem objetivos, a etapa não mostra o editor. |
+| `roteiro` | não | O que o cursor faz e confere na página. |
+| `paradas` | não | Trechos de código que já chegam com ponto de parada. Ex.: `["pontos = pontos + 1"]`. Só marca se o trecho já existir no código de partida. |
+| `ajudas` | não | Respostas para enganos previsíveis. |
+| `dicas` | com objetivos | Da mais leve à mais direta. Depois delas, aparece a solução. |
+| `solucao` | com objetivos | Código completo ao fim da etapa. |
+| `vitoria` | sim | O que o aluno acabou de aprender. |
+
+Uma etapa só com blocos precisa ter um `quiz` ou `ordenar`, porque é ele que a conclui.
+
+## Blocos
+
+| `tipo` | Campos | Conclui a etapa? |
+|---|---|---|
+| `info` | `titulo`, `texto`, `codigo`? | não |
+| `quiz` | `pergunta`, `codigo`?, `opcoes: [{ texto, retorno }]`, `correta` | sim, ao acertar |
+| `aposta` | `pergunta`, `codigo`?, `opcoes: ["..."]`, `correta`, `porque` | não; é revelada ao cumprir a etapa |
+| `animacao` | `titulo`?, `codigo`, `quadros: [{ linha, nota, memoria?, tela? }]` | não |
+| `ordenar` | `pedido`, `linhas` (na ordem certa), `retorno` | sim, ao montar |
+| `experimento` | `convite`, `html`, `css`?, `js`?, `altura`? ou `pagina: true` | não |
+
+`correta` conta a partir do 0. `linha` conta a partir do 1. `memoria` é um objeto com as variáveis daquele momento; o que mudou desde o quadro anterior ganha destaque. Para representar um elemento da página, use a tag, como `"<h1>"`: ela aparece sem aspas.
+
+## Objetivos
+
+```json
+{ "id": "tres", "texto": "Três cliques mostram `3`", "erro": "Apareceu `{recebido}`.", "extra": false }
+```
+
+Cada objetivo é conferido de **um** jeito:
+
+- **No código, enquanto o aluno digita:** `padrao`, uma expressão regular. Comentários são ignorados.
+- **Na página, ao executar:** uma ou mais verificações do `roteiro` com o `id` dele. Precisa de `erro`, em que `{recebido}` vira o valor encontrado.
+
+`extra: true` marca um desafio opcional.
+
+## Roteiro
+
+Ações:
+
+| `acao` | Campos |
+|---|---|
+| `clicar` | `alvo`, `vezes`? |
+| `digitar` | `alvo`, `texto` |
+| `escolher` | `alvo`, `valor` (para `select`) |
+| `tecla` | `alvo`, `tecla` (ex.: `"Enter"`) |
+| `esperar` | `ms` (até 3000) |
+
+Verificações, sempre com `objetivo` e com `igual` ou `contem`:
+
+| `verifica` | O que olha |
+|---|---|
+| `texto` | Texto do elemento, sem espaços sobrando |
+| `valor` | Valor de um campo |
+| `quantidade` | Quantos elementos combinam com `alvo` |
+| `existe`, `visivel` | Se o elemento está lá; `"igual": false` inverte |
+| `classe` | Se o elemento tem a classe |
+| `expressao` | Resultado de um JavaScript, em `expressao`. Ex.: `"somar(2, 3)"` com `"igual": 5` |
+
+`alvo` é um seletor CSS. Quando ele acha vários elementos, `indice` escolhe qual, a partir do 0.
+
+## Ajudas
+
+```json
+{ "seCodigo": "if\\s*\\(\\s*pontos\\s*=\\s*\\d", "fala": "Para comparar, use `===`." }
+```
+
+| Condição | Vale quando |
+|---|---|
+| `seCodigo` | O código combina com o padrão |
+| `seFalta` | O código **não** combina com o padrão |
+| `seErro` | A mensagem de erro do navegador combina com o padrão |
+
+Com mais de uma condição, todas precisam valer. A primeira ajuda que servir é usada. As que têm `seCodigo` também aparecem quando o aluno para de digitar.
+
+## Passo a passo e variáveis
+
+O editor já traz isso em toda etapa com código, sem configurar nada:
+
+- **Variáveis:** valores atualizados a cada execução e a cada clique na página. As que só existem no bloco atual ficam separadas.
+- **Ponto de parada:** clique no número da linha ou aperte F9.
+- **Passo a passo:** sem pontos, para em cada trecho que rodar. Com pontos, só neles. Dá para voltar.
+- **Executar:** testa a etapa sem parar. Depois do teste, os pontos valem quando o aluno mexe na página.
+
+O código roda de uma vez e é gravado; o aluno anda pela gravação. Por isso, temporizadores continuam correndo enquanto ele olha um passo. A gravação guarda até 1500 passos por vez. Funções de uma linha sem chaves, como `x => x * 2`, contam como um passo só.
+
+## Limites desta versão
+
+- Só JavaScript de navegador num único arquivo, sem `import`.
+- `fetch`, PHP e banco de dados não funcionam no ambiente isolado.
+- `localStorage` funciona, mas começa vazio a cada execução.
+- `alert`, `confirm` e `prompt` não abrem.

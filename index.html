@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tutor</title>
+    <link rel="stylesheet" href="tutor.css">
+    <script type="module" src="js/tutor.js"
+        onerror="document.querySelector('#fala').textContent = 'Uma parte do tutor não carregou. Recarregue a página.'"></script>
+</head>
+<body class="sem-codigo sem-tutorial">
+    <aside id="painel">
+        <header class="topo">
+            <div>
+                <p id="nome-exercicio">Tutor JS</p>
+                <h1 id="titulo" tabindex="-1">Abrindo...</h1>
+                <p id="contagem"></p>
+            </div>
+            <div class="topo-botoes">
+                <button id="voltar-inicio" class="botao pequeno discreto" type="button" hidden>Trocar JSON</button>
+                <button id="lista" class="botao pequeno" type="button">Etapas</button>
+            </div>
+            <div id="trilha" aria-hidden="true"></div>
+        </header>
+        <div id="rolagem">
+            <div id="tutor" class="tutor">
+                <div class="retrato">
+                    <svg viewBox="0 0 80 80" aria-hidden="true">
+                        <ellipse class="pelo-escuro" cx="22" cy="17" rx="7" ry="8"/>
+                        <ellipse class="pelo-escuro" cx="58" cy="17" rx="7" ry="8"/>
+                        <rect class="pelo" x="13" y="14" width="54" height="66" rx="24"/>
+                        <g class="olhos"><circle cx="26" cy="35" r="3.5"/><circle cx="54" cy="35" r="3.5"/></g>
+                        <rect class="focinho" x="21" y="42" width="38" height="27" rx="12"/>
+                        <ellipse cx="33" cy="49" rx="2.5" ry="3"/><ellipse cx="47" cy="49" rx="2.5" ry="3"/>
+                        <path class="boca boca-normal" d="M34 60h12"/>
+                        <path class="boca boca-feliz" d="M31 57q9 9 18 0"/>
+                        <path class="boca boca-pensando" d="M35 61q5-5 10 0"/>
+                    </svg>
+                    <span id="nome-tutor">Capi</span>
+                </div>
+                <p id="fala" role="status"></p>
+            </div>
+            <div id="conteudo"></div>
+        </div>
+        <footer id="acoes"></footer>
+    </aside>
+    <main id="oficina">
+        <section id="area-codigo" aria-label="Código">
+            <div class="barra">
+                <h2>script.js</h2>
+                <button id="passo-a-passo" class="botao" type="button">Passo a passo</button>
+                <button id="executar" class="botao principal" type="button" title="Ctrl + Enter">Executar</button>
+            </div>
+            <div id="depurador" role="group" aria-label="Controles do passo a passo" hidden></div>
+            <div class="mesa">
+                <div id="editor"></div>
+                <section class="observador" aria-labelledby="titulo-variaveis">
+                    <h2 id="titulo-variaveis">Variáveis</h2>
+                    <div id="variaveis"></div>
+                </section>
+            </div>
+        </section>
+        <section id="area-pagina" aria-label="Página">
+            <div class="barra">
+                <h2>Página</h2>
+                <p id="estado-pagina" role="status"></p>
+            </div>
+            <div id="pagina"></div>
+        </section>
+    </main>
+</body>
+</html>

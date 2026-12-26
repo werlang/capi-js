@@ -25,16 +25,66 @@
         <div id="rolagem">
             <div id="tutor" class="tutor">
                 <div class="retrato">
-                    <svg viewBox="0 0 80 80" aria-hidden="true">
-                        <ellipse class="pelo-escuro" cx="22" cy="17" rx="7" ry="8"/>
-                        <ellipse class="pelo-escuro" cx="58" cy="17" rx="7" ry="8"/>
-                        <rect class="pelo" x="13" y="14" width="54" height="66" rx="24"/>
-                        <g class="olhos"><circle cx="26" cy="35" r="3.5"/><circle cx="54" cy="35" r="3.5"/></g>
-                        <rect class="focinho" x="21" y="42" width="38" height="27" rx="12"/>
-                        <ellipse cx="33" cy="49" rx="2.5" ry="3"/><ellipse cx="47" cy="49" rx="2.5" ry="3"/>
-                        <path class="boca boca-normal" d="M34 60h12"/>
-                        <path class="boca boca-feliz" d="M31 57q9 9 18 0"/>
-                        <path class="boca boca-pensando" d="M35 61q5-5 10 0"/>
+                    <svg viewBox="0 0 100 100" aria-hidden="true">
+                        <circle class="halo" cx="50" cy="56" r="40"/>
+                        <path class="pelo-corpo" d="M16 102c0-20 13-28 34-28s34 8 34 28Z"/>
+                        <ellipse class="pelo-claro" cx="50" cy="95" rx="18" ry="12"/>
+                        <ellipse class="sombra" cx="50" cy="82" rx="22" ry="4.5"/>
+                        <g class="cabeca">
+                            <ellipse class="pelo-escuro" cx="24" cy="30" rx="8.5" ry="6.8" transform="rotate(-30 24 30)"/>
+                            <ellipse class="orelha-dentro" cx="24.5" cy="30.8" rx="4.6" ry="3.4" transform="rotate(-30 24.5 30.8)"/>
+                            <ellipse class="pelo-escuro" cx="76" cy="30" rx="8.5" ry="6.8" transform="rotate(30 76 30)"/>
+                            <ellipse class="orelha-dentro" cx="75.5" cy="30.8" rx="4.6" ry="3.4" transform="rotate(30 75.5 30.8)"/>
+                            <path class="pelo" d="M50 22c18 0 31 8 34 26 3 16-6 34-34 35-28-1-37-19-34-35 3-18 16-26 34-26Z"/>
+                            <path class="pelo" d="M44 23c1-6 6-7 7-2 2-4 6-3 4 2Z"/>
+                            <path class="pelo-claro" d="M33 29c9-4 25-4 34 0-4 7-30 7-34 0Z" opacity="0.5"/>
+                            <ellipse class="bochecha" cx="22.5" cy="58" rx="5.5" ry="3.4"/>
+                            <ellipse class="bochecha" cx="77.5" cy="58" rx="5.5" ry="3.4"/>
+                            <path class="focinho" d="M50 48c14 0 21 5 22 14 1 9-7 15-22 15s-23-6-22-15c1-9 8-14 22-14Z"/>
+                            <path class="nariz" d="M50 48c8 0 13 3 13 8s-6 6-13 6-13-1-13-6 5-8 13-8Z"/>
+                            <ellipse class="brilho-nariz" cx="50" cy="51.5" rx="4.5" ry="1.5"/>
+                            <ellipse class="narina" cx="42.5" cy="55.5" rx="2.4" ry="3.4" transform="rotate(-18 42.5 55.5)"/>
+                            <ellipse class="narina" cx="57.5" cy="55.5" rx="2.4" ry="3.4" transform="rotate(18 57.5 55.5)"/>
+                            <g class="olhos olhos-normal">
+                                <circle class="olho" cx="31" cy="43" r="4.5"/>
+                                <circle class="brilho" cx="29.5" cy="41.4" r="1.5"/>
+                                <path class="palpebra" d="M25.5 39.2q5.5-2.2 11 0.3"/>
+                                <circle class="olho" cx="69" cy="43" r="4.5"/>
+                                <circle class="brilho" cx="67.5" cy="41.4" r="1.5"/>
+                                <path class="palpebra" d="M63.5 39.5q5.5-2.5 11-0.3"/>
+                            </g>
+                            <g class="olhos-feliz">
+                                <path class="olho-arco" d="M26 44q5-6.5 10 0"/>
+                                <path class="olho-arco" d="M64 44q5-6.5 10 0"/>
+                            </g>
+                            <g class="olhos-pensando">
+                                <circle class="olho" cx="31.5" cy="43" r="4.3"/>
+                                <circle class="brilho" cx="32.8" cy="41.5" r="1.4"/>
+                                <path class="palpebra" d="M25.5 37.5q5.5-3 11-0.5"/>
+                                <circle class="olho" cx="69.5" cy="43" r="4.3"/>
+                                <circle class="brilho" cx="70.8" cy="41.5" r="1.4"/>
+                                <path class="palpebra" d="M63.5 38.5q5.5-1 11 1"/>
+                            </g>
+                            <g class="boca boca-normal">
+                                <path class="traco" d="M50 61v5.5M42 66.5q4 4.5 8 0q4 4.5 8 0"/>
+                            </g>
+                            <g class="boca boca-feliz">
+                                <path class="lingua" d="M45.5 68q4.5 6.5 9 0Z"/>
+                                <path class="traco" d="M50 61v4.5M40 65q5 5.5 10 0.5q5 5 10-0.5"/>
+                            </g>
+                            <g class="boca boca-pensando">
+                                <path class="traco" d="M50 61v5M43 69q5-3.5 12-0.5"/>
+                            </g>
+                        </g>
+                        <g class="detalhe detalhe-feliz">
+                            <path d="M14 13l1.4 3.6L19 18l-3.6 1.4L14 23l-1.4-3.6L9 18l3.6-1.4Z"/>
+                            <path d="M86 14l1.1 2.9L90 18l-2.9 1.1L86 22l-1.1-2.9L82 18l2.9-1.1Z"/>
+                        </g>
+                        <g class="detalhe detalhe-pensando">
+                            <circle cx="81" cy="22" r="1.7"/>
+                            <circle cx="86" cy="16" r="2.2"/>
+                            <circle cx="89" cy="10.5" r="2.6"/>
+                        </g>
                     </svg>
                     <span id="nome-tutor">Capi</span>
                 </div>

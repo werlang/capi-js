@@ -14,9 +14,10 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
 | `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
-| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (upload/drag-drop/clipboard/paste), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/inicio.js` | Tela inicial voltada ao professor: guia didático em 4 passos (preparar exercício, copiar `PROMPT.md`, testar/conferir JSON via upload/clipboard/paste, gerar links/iframe) e catálogo de exemplos. |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
-| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`. |
+| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`, `extrairPrompt`, `montarLinksCompartilhamento`. |
 | `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
 | `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts">` via `srcdoc` e controla o retrato do passo a passo. |
 | `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação/alert, execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
@@ -36,7 +37,7 @@ Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`
 
 | Query string | Comportamento |
 |---|---|
-| *(nenhuma)* | Abre a tela inicial (`mostrarInicio()`): upload `.json`, drag-and-drop, botão clipboard, `<textarea>` manual (fallback e conferência) e catálogo opcional (`catalogo.json`). |
+| *(nenhuma)* | Abre a tela inicial (`mostrarInicio()` / `js/inicio.js`): guia didático em 4 passos para o professor (preparar exercício, copiar `PROMPT.md`, upload/drag-drop/clipboard/paste com conferência, gerador de link/`iframe`) e catálogo opcional (`catalogo.json`). |
 | `?json=<url>` ou `?url=<url>` | Normaliza URL (`http:`/`https:` apenas; `github.com/<owner>/<repo>/blob/<ref>/<path>` → `raw.githubusercontent.com/...`), busca JSON, valida e abre. |
 | `?exercicio=<pasta\|url>` | Se URL `http(s)`, garante barra final e busca `<url>/tutor.json`. Se caminho relativo, valida `/^[\w.-]+(\/[\w.-]+)*$/` sem `..` e resolve relativo à raiz do `tutor-js` (não `../`). |
 | `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`, ocultando `#voltar-inicio` (`Trocar JSON`). |

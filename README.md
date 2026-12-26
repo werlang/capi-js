@@ -23,7 +23,9 @@ Quando o aluno abre o tutorial:
 
 ## Como gerar um `tutor.json`
 
-1. Abra o arquivo [`PROMPT.md`](PROMPT.md) e copie o conteúdo inteiro.
+A própria página inicial do Tutor JS traz um **guia em 4 passos para professores** com botão para copiar o prompt, área de teste/conferência e gerador de link/`iframe` para a turma. O fluxo completo é:
+
+1. Clique em **Copiar prompt para o agente** na página inicial (ou abra [`PROMPT.md`](PROMPT.md) e copie tudo abaixo da linha horizontal).
 2. Cole em um agente de IA (ChatGPT, Claude, Gemini, Copilot etc.).
 3. Envie o exercício de qualquer uma destas formas:
    - **Arquivo PDF** anexado na conversa;

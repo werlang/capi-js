@@ -39,6 +39,9 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 /* ---------- Botões ---------- */
 
 .botao {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     min-height: 44px;
     padding: 8px 18px;
     border: 2px solid var(--borda);
@@ -47,6 +50,7 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
     color: var(--tinta);
     font: inherit;
     font-weight: 650;
+    text-decoration: none;
     cursor: pointer;
 
     &:hover { border-color: var(--verde); }
@@ -87,7 +91,172 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 .sem-tutorial #lista { display: none; }
 .embutido #voltar-inicio { display: none; }
 
-/* ---------- Tela inicial: upload / área de transferência ---------- */
+/* ---------- Tela inicial: guia do professor e carregador ---------- */
+
+.passos-professor {
+    display: grid;
+    gap: 16px;
+    padding: 0;
+    list-style: none;
+}
+
+.passo-professor {
+    display: grid;
+    gap: 12px;
+    padding: 18px;
+    border: 2px solid var(--borda);
+    border-radius: 16px;
+    background: var(--papel);
+}
+
+.passo-topo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    h3 { font-size: 1.08rem; }
+}
+
+.passo-numero {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 10px;
+    background: var(--verde);
+    color: #fff;
+    font-weight: 750;
+}
+
+.passo-corpo {
+    display: grid;
+    gap: 12px;
+}
+
+.passo-resumo { color: var(--tinta); }
+
+.lista-guia {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+    color: var(--tinta);
+
+    li::marker { color: var(--verde); }
+}
+
+.acoes-passo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.retorno-passo {
+    color: var(--verde);
+    font-size: 0.9rem;
+    font-weight: 600;
+
+    &:empty { display: none; }
+}
+
+.nota-passo { color: var(--tinta-fraca); font-size: 0.92rem; }
+
+.detalhe-passo {
+    padding: 12px 14px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--papel-2);
+
+    summary { cursor: pointer; font-weight: 650; color: var(--tinta); }
+    textarea {
+        width: 100%;
+        margin-top: 10px;
+        padding: 10px 12px;
+        border: 2px solid var(--borda);
+        border-radius: 10px;
+        background: var(--papel);
+        color: var(--tinta);
+        font: 0.85rem/1.45 var(--mono);
+        resize: vertical;
+    }
+}
+
+.modelo-pedido {
+    margin: 10px 0;
+    padding: 10px 12px;
+    border-left: 4px solid var(--verde);
+    border-radius: 8px;
+    background: var(--papel);
+    font-size: 0.94rem;
+}
+
+.gerador-link {
+    display: grid;
+    gap: 10px;
+    margin-top: 12px;
+
+    label { font-size: 0.9rem; font-weight: 650; }
+}
+
+.gerador-entrada {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+
+    input {
+        flex: 1 1 240px;
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 2px solid var(--borda);
+        border-radius: 10px;
+        background: var(--papel);
+        color: var(--tinta);
+        font: 0.9rem var(--mono);
+    }
+}
+
+.gerador-saida {
+    display: grid;
+    gap: 12px;
+
+    &:empty { display: none; }
+    .erro-titulo { padding: 10px 12px; border-radius: 10px; background: var(--erro-claro); color: var(--erro); font-weight: 650; }
+}
+
+.caixa-link {
+    display: grid;
+    gap: 6px;
+    padding: 10px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--papel);
+
+    input, textarea {
+        width: 100%;
+        padding: 8px 10px;
+        border: 1px solid var(--borda);
+        border-radius: 8px;
+        background: var(--papel-2);
+        color: var(--tinta);
+        font: 0.82rem/1.4 var(--mono);
+    }
+}
+
+.caixa-link-topo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 0.9rem;
+}
+
+.caixa-link-acoes {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
 
 .carregador { display: grid; gap: 14px; }
 

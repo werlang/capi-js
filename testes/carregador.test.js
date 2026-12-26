@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { chaveProgresso, montarPaginaDoConfig, normalizarUrl, resolverOrigemUrl } from '../js/carregador.js';
+import {
+    chaveProgresso,
+    extrairPrompt,
+    montarLinksCompartilhamento,
+    montarPaginaDoConfig,
+    normalizarUrl,
+    resolverOrigemUrl
+} from '../js/carregador.js';
 
 test('normalizarUrl converte links blob do GitHub para raw', function() {
     const url = normalizarUrl('https://github.com/ifsul/pw1/blob/main/01-eventos/clique/tutor.json');
@@ -67,4 +74,26 @@ test('montarPaginaDoConfig prioriza html inline e exige quando pedido', async fu
 test('chaveProgresso gera chave por origem ou slug local estável', function() {
     assert.equal(chaveProgresso('exemplos/placar', { titulo: 'X' }), 'tutor:exemplos/placar');
     assert.equal(chaveProgresso('', { titulo: 'Placar da Gincana!' }), 'tutor:local:placar-da-gincana');
+});
+
+test('extrairPrompt devolve apenas o texto abaixo do primeiro separador ---', function() {
+    const md = '# Título\n\nInstrução.\n\n---\n\nCorpo do prompt\n\n---\n\nParte final\n';
+    assert.equal(extrairPrompt(md), 'Corpo do prompt\n\n---\n\nParte final');
+    assert.equal(extrairPrompt('  Texto sem separador  '), 'Texto sem separador');
+    assert.equal(extrairPrompt(''), '');
+});
+
+test('montarLinksCompartilhamento gera links de aluno, conferência e iframe', function() {
+    const links = montarLinksCompartilhamento(
+        'https://github.com/ifsul/pw1/blob/main/01/tutor.json',
+        'https://prof.github.io/tutor-js/?exercicio=exemplos/placar#topo'
+    );
+    assert.equal(links.urlNormalizada, 'https://raw.githubusercontent.com/ifsul/pw1/main/01/tutor.json');
+    assert.equal(
+        links.linkAluno,
+        'https://prof.github.io/tutor-js/?json=https%3A%2F%2Fraw.githubusercontent.com%2Fifsul%2Fpw1%2Fmain%2F01%2Ftutor.json'
+    );
+    assert.equal(links.linkConferir, `${links.linkAluno}&conferir`);
+    assert.match(links.codigoIframe, /^<iframe[\s\S]*embed=1"[\s\S]*<\/iframe>$/);
+    assert.throws(() => montarLinksCompartilhamento('javascript:alert(1)', 'https://prof.github.io/tutor-js/'), /Protocolo/);
 });

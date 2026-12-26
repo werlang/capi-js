@@ -8,6 +8,7 @@ import { Editor } from './editor.js';
 import { explicarErro } from './erros.js';
 import { Palco } from './palco.js';
 import { conferirTutorial } from './conferencia.js';
+import { montarInicio } from './inicio.js';
 
 const $ = seletor => document.querySelector(seletor);
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -271,130 +272,22 @@ async function mostrarInicio() {
     indice = -1;
     config = undefined;
     pagina = undefined;
-    document.title = 'Tutor JS';
-    $('#nome-exercicio').textContent = 'Tutor JS';
-    $('#titulo').textContent = 'Abrir um tutorial';
-    $('#contagem').textContent = '';
+    document.title = 'Tutor JS · Para professores';
+    $('#nome-exercicio').textContent = 'Tutor JS · Para professores';
+    $('#titulo').textContent = 'Transforme seu exercício em tutorial';
+    $('#contagem').textContent = 'Guia rápido em 4 passos';
     $('#trilha').replaceChildren();
     $('#acoes').replaceChildren();
     $('#conteudo').replaceChildren();
     $('#voltar-inicio').hidden = true;
     $('#lista').hidden = true;
     document.body.classList.add('sem-codigo', 'sem-tutorial');
-    falar('Oi! Envie um arquivo tutor.json, cole da área de transferência ou escolha um exemplo.');
-
-    const carregador = criar('section', 'carregador');
-    const feedback = criar('div', 'feedback-carregador');
-    feedback.setAttribute('role', 'status');
-
-    const mostrarErro = (lista, aviso = 'Não consegui abrir esse JSON:') => {
-        feedback.replaceChildren();
-        feedback.append(criar('p', 'erro-titulo', aviso));
-        if (lista?.length) {
-            const ul = criar('ul', 'problemas');
-            lista.forEach(item => ul.append(criar('li', '', item)));
-            feedback.append(ul);
-        }
-        falar(aviso, 'pensando');
-    };
-
-    // Área de upload e arrastar-e-soltar.
-    const entradaArquivo = criar('input');
-    entradaArquivo.type = 'file';
-    entradaArquivo.accept = '.json,application/json';
-    entradaArquivo.className = 'so-leitor';
-    entradaArquivo.id = 'arquivo-json';
-
-    const zonaArquivo = criar('div', 'zona-arquivo');
-    const textoZona = criar('p', '', 'Arraste um arquivo tutor.json aqui ou use o botão abaixo.');
-    const botoesAcao = criar('div', 'acoes-carregador');
-    const botaoUpload = criarBotao('Enviar arquivo .json', 'botao principal', () => entradaArquivo.click());
-    const botaoColar = criarBotao('Colar da área de transferência', 'botao', async () => {
-        feedback.replaceChildren();
-        try {
-            if (!navigator.clipboard?.readText) throw new Error('API indisponível');
-            const texto = await navigator.clipboard.readText();
-            if (!texto.trim()) {
-                areaColar.open = true;
-                campoJson.focus();
-                mostrarErro([], 'A área de transferência está vazia. Cole o JSON no campo abaixo.');
-                return;
-            }
-            campoJson.value = texto;
-            await abrirDeTexto(texto, { mostrarErro });
-        } catch {
-            areaColar.open = true;
-            campoJson.focus();
-            mostrarErro([], 'Não foi possível ler a área de transferência automaticamente. Cole com Ctrl+V no campo abaixo.');
-        }
+    await montarInicio({
+        conteudo: $('#conteudo'),
+        falar,
+        abrirDeTexto,
+        buscarTexto
     });
-
-    botoesAcao.append(botaoUpload, botaoColar);
-    zonaArquivo.append(entradaArquivo, textoZona, botoesAcao);
-
-    const lerArquivo = async arquivo => {
-        if (!arquivo) return;
-        feedback.replaceChildren();
-        try {
-            const texto = await arquivo.text();
-            await abrirDeTexto(texto, { mostrarErro });
-        } catch {
-            mostrarErro(['Não consegui ler o arquivo selecionado.']);
-        }
-    };
-
-    entradaArquivo.addEventListener('change', () => {
-        lerArquivo(entradaArquivo.files?.[0]);
-        entradaArquivo.value = '';
-    });
-    zonaArquivo.addEventListener('dragover', evento => {
-        evento.preventDefault();
-        zonaArquivo.classList.add('arrastando');
-    });
-    zonaArquivo.addEventListener('dragleave', () => zonaArquivo.classList.remove('arrastando'));
-    zonaArquivo.addEventListener('drop', evento => {
-        evento.preventDefault();
-        zonaArquivo.classList.remove('arrastando');
-        lerArquivo(evento.dataTransfer?.files?.[0]);
-    });
-
-    // Área manual de colar JSON (fallback e modo professor).
-    const areaColar = criar('details', 'colar-json');
-    areaColar.append(criar('summary', '', 'Colar JSON manualmente'));
-    const campoJson = criar('textarea');
-    campoJson.rows = 8;
-    campoJson.placeholder = '{\n    "versao": 1,\n    "titulo": "Meu exercício",\n    "html": "...",\n    ...\n}';
-    campoJson.setAttribute('aria-label', 'Conteúdo JSON do tutorial');
-    const botoesColar = criar('div', 'acoes-carregador');
-    const abrirManual = criarBotao('Abrir tutorial', 'botao principal', () => abrirDeTexto(campoJson.value, { mostrarErro }));
-    const conferirManual = criarBotao('Conferir soluções (professor)', 'botao', () => abrirDeTexto(campoJson.value, { conferir: true, mostrarErro }));
-    botoesColar.append(abrirManual, conferirManual);
-    areaColar.append(campoJson, botoesColar);
-
-    carregador.append(zonaArquivo, areaColar, feedback);
-    $('#conteudo').append(carregador);
-
-    // Exemplos incluídos no repositório (se o catálogo não carregar, upload/colar continuam funcionando).
-    try {
-        const resposta = await fetch('catalogo.json', { cache: 'no-store' });
-        if (!resposta.ok) return;
-        const catalogo = await resposta.json();
-        if (!Array.isArray(catalogo) || !catalogo.length) return;
-        const secaoExemplos = criar('section', 'exemplos-prontos');
-        const lista = criar('ol', 'lista-etapas');
-        catalogo.forEach(function({ pasta, titulo, assunto }) {
-            const item = criar('li');
-            const link = criar('a', 'etapa');
-            link.href = `?exercicio=${encodeURIComponent(pasta).replaceAll('%2F', '/')}`;
-            link.append(criar('span', 'marca', '▸'), criar('strong', '', titulo), criar('span', 'aprende', assunto));
-            item.append(link);
-            lista.append(item);
-        });
-        secaoExemplos.append(criar('h3', '', 'Exemplos prontos'), lista);
-        $('#conteudo').append(secaoExemplos);
-    } catch {
-        // Sem catálogo disponível, o usuário ainda pode enviar ou colar o JSON.
-    }
 }
 
 function mostrarProblemas(frase, problemas) {

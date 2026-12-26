@@ -142,3 +142,54 @@ export function chaveProgresso(idOrigem, config = {}) {
         .replace(/^-+|-+$/g, '') || 'tutorial';
     return `tutor:local:${slug}`;
 }
+
+/**
+ * Extrai o texto do prompt pronto para colar no agente a partir de `PROMPT.md`.
+ * Quando há separador horizontal (`---`), devolve apenas o conteúdo abaixo dele.
+ *
+ * @param {string} markdown Conteúdo bruto do arquivo `PROMPT.md`.
+ * @returns {string} Prompt pronto para copiar.
+ */
+export function extrairPrompt(markdown) {
+    const texto = String(markdown ?? '').trim();
+    if (!texto) return '';
+    const separador = /\r?\n---\r?\n/;
+    const partes = texto.split(separador);
+    return (partes.length > 1 ? partes.slice(1).join('\n---\n') : texto).trim();
+}
+
+/**
+ * Monta os endereços prontos para compartilhar um `tutor.json` hospedado com a turma.
+ *
+ * @param {string} urlJson URL pública do `tutor.json` (aceita links `github.com/.../blob/...`).
+ * @param {string} [baseApp='https://exemplo.local/'] URL da página do Tutor JS.
+ * @returns {{ urlNormalizada: string, linkAluno: string, linkConferir: string, codigoIframe: string }}
+ */
+export function montarLinksCompartilhamento(urlJson, baseApp = 'https://exemplo.local/') {
+    const urlNormalizada = normalizarUrl(urlJson, baseApp);
+    const base = new URL(baseApp);
+    base.search = '';
+    base.hash = '';
+
+    const aluno = new URL(base);
+    aluno.searchParams.set('json', urlNormalizada);
+
+    const embutido = new URL(aluno);
+    embutido.searchParams.set('embed', '1');
+
+    const linkAluno = aluno.href;
+    const linkConferir = `${linkAluno}&conferir`;
+    const srcIframe = embutido.href.replaceAll('"', '&quot;');
+    const codigoIframe = [
+        '<iframe',
+        `  src="${srcIframe}"`,
+        '  width="100%"',
+        '  height="720"',
+        '  style="border: 0; border-radius: 12px;"',
+        '  title="Tutor JS"',
+        '  loading="lazy">',
+        '</iframe>'
+    ].join('\n');
+
+    return { urlNormalizada, linkAluno, linkConferir, codigoIframe };
+}

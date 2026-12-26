@@ -1,0 +1,166 @@
+/**
+ * Regras do tutor que não dependem da página: conferem o JSON e o código escrito.
+ * Por não usarem o DOM, também rodam no Node (ver tutor/conferir.mjs).
+ */
+
+export const TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento'];
+export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar'];
+export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao'];
+
+/** Tira os comentários, sem confundir com barras que estejam dentro de textos. */
+export function semComentarios(codigo) {
+    return codigo.replace(
+        /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
+        function(trecho, texto) {
+            return texto ?? '';
+        }
+    );
+}
+
+/** Diz se o código combina com o padrão (expressão regular) do JSON. */
+export function codigoCombina(codigo, padrao) {
+    return new RegExp(padrao, 's').test(semComentarios(codigo));
+}
+
+/** Ids dos objetivos de código que já estão cumpridos. */
+export function objetivosNoCodigo(etapa, codigo) {
+    return (etapa.objetivos ?? [])
+        .filter(objetivo => objetivo.padrao && codigoCombina(codigo, objetivo.padrao))
+        .map(objetivo => objetivo.id);
+}
+
+/** Primeira ajuda preparada pelo professor que serve para a situação atual. */
+export function ajudaPara(etapa, codigo, erro = '') {
+    const ajuda = (etapa.ajudas ?? []).find(function({ seCodigo, seFalta, seErro }) {
+        if (seErro && !new RegExp(seErro).test(erro)) return false;
+        if (seCodigo && !codigoCombina(codigo, seCodigo)) return false;
+        if (seFalta && codigoCombina(codigo, seFalta)) return false;
+        return true;
+    });
+    return ajuda?.fala ?? '';
+}
+
+/** Código com que uma etapa começa quando o aluno ainda não escreveu nada nela. */
+export function codigoDePartida(config, indice) {
+    for (let i = indice; i >= 0; i--) {
+        if (i < indice && config.etapas[i].solucao !== undefined) return config.etapas[i].solucao;
+        if (config.etapas[i].inicio !== undefined) return config.etapas[i].inicio;
+    }
+    return '';
+}
+
+/** Números (a partir de 1) das linhas que não existiam no código anterior. */
+export function linhasNovas(antes, depois) {
+    const antigas = antes.split('\n').map(linha => linha.trim());
+    const novas = [];
+    depois.split('\n').forEach(function(linha, indice) {
+        const posicao = antigas.indexOf(linha.trim());
+        if (posicao >= 0) antigas.splice(posicao, 1);
+        else if (linha.trim()) novas.push(indice + 1);
+    });
+    return novas;
+}
+
+/**
+ * Procura problemas de formato no JSON.
+ *
+ * @returns {string[]} Uma frase por problema; vazio quando está tudo certo.
+ */
+export function validarConfig(config) {
+    const problemas = [];
+    const exigir = (condicao, frase) => {
+        if (!condicao) problemas.push(frase);
+    };
+    const conferirPadrao = (padrao, lugar) => {
+        try {
+            new RegExp(padrao, 's');
+        } catch {
+            problemas.push(`${lugar}: a expressão regular "${padrao}" é inválida.`);
+        }
+    };
+
+    if (!config || typeof config !== 'object') return ['O arquivo não contém um objeto JSON.'];
+    exigir(config.versao === 1, 'versao: precisa ser 1.');
+    exigir(config.titulo, 'titulo: está faltando.');
+    exigir(config.abertura, 'abertura: falta a fala de boas-vindas do tutor.');
+    exigir(config.final?.fala, 'final.fala: falta a despedida do tutor.');
+    if (config.html !== undefined) exigir(typeof config.html === 'string' && config.html.trim().length > 0, 'html: precisa ser um texto não vazio.');
+    if (config.css !== undefined) exigir(typeof config.css === 'string', 'css: precisa ser um texto.');
+    if (config.base !== undefined) exigir(typeof config.base === 'string', 'base: precisa ser um texto.');
+    if (config.pagina !== undefined) exigir(typeof config.pagina === 'string' && config.pagina.trim().length > 0, 'pagina: precisa ser um texto não vazio.');
+    if (!Array.isArray(config.etapas) || !config.etapas.length) {
+        problemas.push('etapas: precisa ser uma lista com ao menos uma etapa.');
+        return problemas;
+    }
+
+    const ids = new Set();
+    config.etapas.forEach(function(etapa, indice) {
+        const lugar = `Etapa ${indice + 1} (${etapa.id ?? 'sem id'})`;
+        exigir(etapa.id && !ids.has(etapa.id), `${lugar}: precisa de um id que não se repita.`);
+        ids.add(etapa.id);
+        ['titulo', 'aprende', 'fala', 'vitoria'].forEach(campo => exigir(etapa[campo], `${lugar}: falta "${campo}".`));
+
+        const blocos = etapa.blocos ?? [];
+        const objetivos = etapa.objetivos ?? [];
+        const roteiro = etapa.roteiro ?? [];
+        exigir(blocos.length || objetivos.length, `${lugar}: não tem blocos nem objetivos, então não há o que fazer.`);
+
+        blocos.forEach((bloco, i) => validarBloco(bloco, `${lugar}, bloco ${i + 1}`, exigir));
+
+        if (objetivos.length) {
+            exigir(etapa.solucao, `${lugar}: tem objetivos, então precisa de "solucao".`);
+            exigir(etapa.dicas?.length, `${lugar}: tem objetivos, então precisa de ao menos uma dica.`);
+        }
+        const idsObjetivos = objetivos.map(objetivo => objetivo.id);
+        exigir(new Set(idsObjetivos).size === idsObjetivos.length, `${lugar}: há objetivos com o mesmo id.`);
+        objetivos.forEach(function(objetivo) {
+            const onde = `${lugar}, objetivo ${objetivo.id ?? 'sem id'}`;
+            const verificado = roteiro.some(passo => passo.objetivo === objetivo.id);
+            exigir(objetivo.id && objetivo.texto, `${onde}: precisa de "id" e "texto".`);
+            exigir(Boolean(objetivo.padrao) !== verificado, `${onde}: use "padrao" (no código) ou uma verificação do roteiro (na página), um dos dois.`);
+            if (verificado) exigir(objetivo.erro, `${onde}: falta "erro", a fala para quando ele não é cumprido.`);
+            if (objetivo.padrao) conferirPadrao(objetivo.padrao, onde);
+        });
+        exigir(!etapa.paradas || (objetivos.length && etapa.paradas.every?.(trecho => trecho && typeof trecho === 'string')), `${lugar}: "paradas" é uma lista de trechos de código, numa etapa com objetivos.`);
+        (etapa.ajudas ?? []).forEach(function(ajuda, i) {
+            const onde = `${lugar}, ajuda ${i + 1}`;
+            const condicoes = [ajuda.seCodigo, ajuda.seFalta, ajuda.seErro].filter(Boolean);
+            exigir(ajuda.fala && condicoes.length, `${onde}: precisa de "fala" e de "seCodigo", "seFalta" ou "seErro".`);
+            condicoes.forEach(padrao => conferirPadrao(padrao, onde));
+        });
+        roteiro.forEach(function(passo, i) {
+            const onde = `${lugar}, passo ${i + 1} do roteiro`;
+            exigir(Boolean(passo.acao) !== Boolean(passo.verifica), `${onde}: precisa de "acao" ou "verifica", um dos dois.`);
+            if (passo.acao) {
+                exigir(ACOES.includes(passo.acao), `${onde}: ação "${passo.acao}" não existe.`);
+                exigir(passo.alvo || passo.acao === 'esperar', `${onde}: falta "alvo".`);
+            }
+            if (passo.verifica) {
+                exigir(VERIFICACOES.includes(passo.verifica), `${onde}: verificação "${passo.verifica}" não existe.`);
+                exigir(idsObjetivos.includes(passo.objetivo), `${onde}: aponta para um objetivo que não existe.`);
+                exigir(passo.verifica === 'expressao' ? passo.expressao : passo.alvo, `${onde}: falta "alvo" ou "expressao".`);
+                exigir(['existe', 'visivel'].includes(passo.verifica) || 'igual' in passo || 'contem' in passo, `${onde}: falta "igual" ou "contem".`);
+            }
+        });
+    });
+    return problemas;
+}
+
+function validarBloco(bloco, lugar, exigir) {
+    exigir(TIPOS_BLOCO.includes(bloco.tipo), `${lugar}: tipo "${bloco.tipo}" não existe.`);
+    if (bloco.tipo === 'info') exigir(bloco.titulo && bloco.texto, `${lugar}: precisa de "titulo" e "texto".`);
+    if (bloco.tipo === 'quiz' || bloco.tipo === 'aposta') {
+        const opcoes = bloco.opcoes ?? [];
+        exigir(bloco.pergunta && opcoes.length >= 2, `${lugar}: precisa de "pergunta" e de duas ou mais "opcoes".`);
+        exigir(Number.isInteger(bloco.correta) && opcoes[bloco.correta], `${lugar}: "correta" é a posição da opção certa, contando do 0.`);
+        if (bloco.tipo === 'quiz') exigir(opcoes.every(opcao => opcao.texto && opcao.retorno), `${lugar}: cada opção precisa de "texto" e "retorno".`);
+        else exigir(bloco.porque, `${lugar}: falta "porque".`);
+    }
+    if (bloco.tipo === 'animacao') {
+        const total = String(bloco.codigo ?? '').split('\n').length;
+        exigir(bloco.codigo && bloco.quadros?.length >= 2, `${lugar}: precisa de "codigo" e de dois ou mais "quadros".`);
+        (bloco.quadros ?? []).forEach((quadro, i) => exigir(quadro.nota && quadro.linha >= 1 && quadro.linha <= total, `${lugar}, quadro ${i + 1}: precisa de "nota" e de uma "linha" que exista.`));
+    }
+    if (bloco.tipo === 'ordenar') exigir(bloco.pedido && bloco.linhas?.length >= 3 && bloco.retorno, `${lugar}: precisa de "pedido", "retorno" e de três ou mais "linhas".`);
+    if (bloco.tipo === 'experimento') exigir(bloco.convite && (bloco.html || bloco.pagina), `${lugar}: precisa de "convite" e de "html" ou "pagina": true.`);
+}

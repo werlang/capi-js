@@ -1,0 +1,72 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { ajudaPara, codigoCombina, codigoDePartida, linhasNovas, semComentarios, validarConfig } from '../js/regras.js';
+import { explicarErro } from '../js/erros.js';
+
+const raiz = new URL('../', import.meta.url);
+const ler = caminho => JSON.parse(readFileSync(new URL(caminho, raiz), 'utf8'));
+const catalogo = ler('catalogo.json');
+
+for (const { pasta } of catalogo) {
+    const config = ler(`${pasta}/tutor.json`);
+
+    test(`${pasta}: formato certo e página existente`, function() {
+        assert.deepEqual(validarConfig(config), []);
+        assert.ok(config.html?.trim() || existsSync(new URL(`${pasta}/${config.pagina ?? 'index.html'}`, raiz)));
+    });
+
+    test(`${pasta}: nenhuma ajuda reclama da solução`, function() {
+        config.etapas.filter(etapa => etapa.solucao).forEach(function(etapa) {
+            const ajudas = (etapa.ajudas ?? []).filter(ajuda => !ajuda.seErro);
+            assert.equal(ajudaPara({ ajudas }, etapa.solucao), '', etapa.id);
+        });
+    });
+}
+
+test('os comentários não contam como código, mas os textos sim', function() {
+    assert.equal(semComentarios("a = 'http://x'; // oi"), "a = 'http://x'; ");
+    assert.equal(codigoCombina('// let pontos = 0;', 'let\\s+pontos'), false);
+});
+
+test('as ajudas do placar reconhecem os enganos que descrevem', function() {
+    const etapas = ler('exemplos/placar/tutor.json').etapas;
+    const somar = etapas.find(etapa => etapa.id === 'somar');
+    const fim = etapas.find(etapa => etapa.id === 'fim');
+    assert.match(ajudaPara(somar, "b.addEventListener('click', function() {\n let pontos = 0;\n});"), /dentro/);
+    assert.match(ajudaPara(fim, 'if (pontos = 5) {}'), /===/);
+    assert.match(ajudaPara(fim, "b.addEventListener('click', function() {\n});\nif (pontos === 5) {}"), /fora do evento/);
+});
+
+test('o código de partida vem da solução anterior', function() {
+    const config = { etapas: [{ inicio: 'a', solucao: 'b' }, {}, { solucao: 'c' }] };
+    assert.equal(codigoDePartida(config, 0), 'a');
+    assert.equal(codigoDePartida(config, 2), 'b');
+});
+
+test('linhasNovas aponta só o que mudou', function() {
+    assert.deepEqual(linhasNovas('a\nb', 'a\nx\nb\nb'), [2, 4]);
+});
+
+test('a validação aponta objetivo sem verificação', function() {
+    const config = ler('exemplos/placar/tutor.json');
+    config.etapas[0].roteiro = [];
+    assert.ok(validarConfig(config).some(problema => problema.includes('objetivo zero')));
+});
+
+test('a validação confere html, css, base e pagina opcionais', function() {
+    const valido = ler('exemplos/placar/tutor.json');
+    assert.deepEqual(validarConfig({ ...valido, html: '<p>oi</p>', css: 'p{}', base: 'https://exemplo.com/' }), []);
+
+    const invalido = { ...valido, html: '   ', css: 123, base: {}, pagina: '' };
+    const problemas = validarConfig(invalido);
+    assert.ok(problemas.some(p => p.includes('html:')));
+    assert.ok(problemas.some(p => p.includes('css:')));
+    assert.ok(problemas.some(p => p.includes('base:')));
+    assert.ok(problemas.some(p => p.includes('pagina:')));
+});
+
+test('erros comuns são explicados em português', function() {
+    assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
+    assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);
+});

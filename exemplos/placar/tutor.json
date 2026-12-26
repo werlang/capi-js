@@ -4,13 +4,13 @@
     "tutor": { "nome": "Capi" },
     "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Placar da gincana</title>\n</head>\n<body>\n    <main class=\"placar\">\n        <h1>Gincana da turma</h1>\n        <p id=\"pontos\">--</p>\n        <p id=\"aviso\">Aguardando o placar</p>\n        <button id=\"btn-ponto\" type=\"button\">Marcar ponto</button>\n    </main>\n</body>\n</html>\n",
     "css": "body {\n    display: grid;\n    place-items: center;\n    min-height: 100vh;\n    margin: 0;\n    font-family: system-ui, sans-serif;\n    background: #24405c;\n}\n\n.placar {\n    width: min(82vw, 320px);\n    padding: 20px;\n    border-radius: 16px;\n    background: #fff;\n    text-align: center;\n}\n\nh1 {\n    margin: 0;\n    font-size: 1.2rem;\n}\n\n#pontos {\n    margin: 10px 0;\n    border-radius: 10px;\n    background: #14202b;\n    color: #ffcf4a;\n    font: 700 3.5rem/1.4 monospace;\n}\n\n.vitoria #pontos {\n    background: #14784a;\n    color: #fff;\n}\n\nbutton {\n    padding: 12px 20px;\n    border: 0;\n    border-radius: 10px;\n    background: #24405c;\n    color: #fff;\n    font: inherit;\n    cursor: pointer;\n}\n\nbutton:disabled {\n    opacity: 0.5;\n}\n",
-    "abertura": "Oi, eu sou a Capi! O placar da gincana está apagado e a turma já chegou. Em cinco etapas curtas, você vai fazer ele funcionar.",
+    "abertura": "Oi, eu sou a Capi! O placar da gincana está apagado e a turma já chegou. Em seis etapas curtas, você vai fazer ele funcionar.",
     "etapas": [
         {
-            "id": "acender",
-            "titulo": "Acenda o placar",
-            "aprende": "Achar um elemento e mudar o texto dele",
-            "fala": "O placar mostra `--`. Para mudar isso, o JavaScript faz duas coisas: **acha** o elemento e **troca** o texto dele.",
+            "id": "achar-e-trocar",
+            "titulo": "Achar e trocar",
+            "aprende": "Como o JavaScript muda um texto na página",
+            "fala": "Antes de mexer no placar, veja o truque principal: para mudar algo na página, o JavaScript **acha** o elemento e **troca** o texto dele.",
             "blocos": [
                 {
                     "tipo": "animacao",
@@ -22,6 +22,25 @@
                         { "linha": 2, "memoria": { "titulo": "<h1>" }, "tela": "Oi, turma!", "nota": "`textContent` é o texto do elemento. Ao receber outro valor, a tela muda na hora." }
                     ]
                 },
+                {
+                    "tipo": "quiz",
+                    "pergunta": "Depois de achar um elemento com `const aviso = document.querySelector('#aviso');`, qual linha muda o texto dele para `Pronto!`?",
+                    "correta": 1,
+                    "opcoes": [
+                        { "texto": "`aviso = 'Pronto!';`", "retorno": "Assim você tenta trocar a variável inteira, não o texto dentro do elemento. Falta o `.textContent`." },
+                        { "texto": "`aviso.textContent = 'Pronto!';`", "retorno": "Isso! `aviso` aponta para o elemento e `.textContent` muda o texto que aparece na tela." },
+                        { "texto": "`document.querySelector('#aviso') = 'Pronto!';`", "retorno": "O `querySelector` só procura o elemento. Para mudar o texto dele, usamos `.textContent` na variável." }
+                    ]
+                }
+            ],
+            "vitoria": "Pegou o jeito! Primeiro achar com `querySelector`, depois trocar com `.textContent`. Agora vamos aplicar isso no placar."
+        },
+        {
+            "id": "acender",
+            "titulo": "Acenda o placar",
+            "aprende": "Achar um elemento e mudar o texto dele",
+            "fala": "Agora é no placar de verdade. Ele ainda mostra `--`: use `.textContent` para acender os pontos e o aviso.",
+            "blocos": [
                 {
                     "tipo": "info",
                     "titulo": "Qual é o HTML do placar?",

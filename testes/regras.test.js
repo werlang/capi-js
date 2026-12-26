@@ -50,7 +50,7 @@ test('linhasNovas aponta só o que mudou', function() {
 
 test('a validação aponta objetivo sem verificação', function() {
     const config = ler('exemplos/placar/tutor.json');
-    config.etapas[0].roteiro = [];
+    config.etapas.find(etapa => etapa.id === 'acender').roteiro = [];
     assert.ok(validarConfig(config).some(problema => problema.includes('objetivo zero')));
 });
 

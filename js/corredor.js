@@ -1,0 +1,247 @@
+/**
+ * Roda DENTRO do iframe isolado: executa o código do aluno e depois segue o roteiro,
+ * com um cursor que clica e digita na página. É enviada como texto (toString),
+ * por isso não pode usar nada que esteja fora dela.
+ */
+export function corredor(dados) {
+    const avisar = (tipo, extra = {}) => parent.postMessage({ origem: 'tutor', id: dados.id, tipo, ...extra }, '*');
+    const pausa = ms => new Promise(resolver => setTimeout(resolver, ms * dados.ritmo));
+    let erro = null;
+    let linhaInterrompida = null;
+
+    // O iframe isolado não tem localStorage; este vive só na memória.
+    function criarArmazenamento() {
+        const itens = new Map();
+        return {
+            getItem: chave => itens.get(String(chave)) ?? null,
+            setItem: (chave, valor) => { itens.set(String(chave), String(valor)); },
+            removeItem: chave => { itens.delete(String(chave)); },
+            clear: () => itens.clear(),
+            key: indice => [...itens.keys()][indice] ?? null,
+            get length() { return itens.size; }
+        };
+    }
+    ['localStorage', 'sessionStorage'].forEach(nome => Object.defineProperty(window, nome, { value: criarArmazenamento() }));
+
+    addEventListener('error', function(evento) {
+        if (!evento.message || erro) return;
+        // A interrupção de repetição nasce aqui no motor; a linha que importa é a do aluno.
+        erro = { mensagem: evento.message, linha: linhaInterrompida ?? evento.lineno };
+        avisar('erro', { erro });
+    });
+    // Links e formulários não podem tirar o aluno da página do exercício.
+    addEventListener('submit', evento => evento.preventDefault());
+    addEventListener('click', evento => evento.target.closest?.('a[href]') && evento.preventDefault());
+
+    /* ---------- Gravação do passo a passo ---------- */
+
+    const LIMITE_DE_PASSOS = 1500;
+    let lote = null;
+    let mudou = true;
+    let ultimaFoto = '';
+    let ultimosCampos = '';
+    const observador = new MutationObserver(() => { mudou = true; });
+    observador.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true });
+
+    /** Escreve um valor de um jeito curto e legível. */
+    function resumir(valor, nivel = 0) {
+        if (typeof valor === 'string') return JSON.stringify(valor.length > 80 ? `${valor.slice(0, 80)}...` : valor);
+        if (typeof valor === 'function') return 'função';
+        if (typeof valor !== 'object' || valor === null) return String(valor);
+        if (valor instanceof Element) return `<${valor.localName}${valor.id ? ` id="${valor.id}"` : valor.className ? ` class="${valor.className}"` : ''}>`;
+        if (valor instanceof Date) return valor.toLocaleString('pt-BR');
+        if (Array.isArray(valor) || valor instanceof NodeList || valor instanceof HTMLCollection) {
+            if (nivel > 2) return '[...]';
+            return `[${[...valor].slice(0, 20).map(item => resumir(item, nivel + 1)).join(', ')}${valor.length > 20 ? ', ...' : ''}]`;
+        }
+        if (nivel > 2) return '{...}';
+        const partes = Object.entries(valor).slice(0, 12).map(([nome, item]) => `${nome}: ${resumir(item, nivel + 1)}`);
+        return partes.length ? `{ ${partes.join(', ')} }` : valor.constructor && valor.constructor !== Object ? valor.constructor.name : '{}';
+    }
+
+    function lerVariaveis(lista) {
+        const variaveis = [];
+        lista.forEach(function([nome, ler, local]) {
+            try {
+                const valor = ler();
+                if (typeof valor !== 'function') variaveis.push([nome, resumir(valor), local]);
+            } catch {
+                // A variável ainda não foi criada neste ponto do código.
+            }
+        });
+        return variaveis;
+    }
+
+    /** Aparência da página agora; a mesma foto serve enquanto nada muda. */
+    function fotografar() {
+        const campos = [...document.body.querySelectorAll('input, textarea, select')];
+        const valores = campos.map(campo => `${campo.value}|${campo.checked}`).join('\n');
+        if (observador.takeRecords().length) mudou = true;
+        if (mudou || valores !== ultimosCampos) {
+            const copia = document.body.cloneNode(true);
+            copia.querySelectorAll('input, textarea, select').forEach(function(campo, i) {
+                if (campo.localName === 'textarea') campo.textContent = campos[i].value;
+                else if (campo.localName === 'select') [...campo.options].forEach((opcao, n) => opcao.toggleAttribute('selected', n === campos[i].selectedIndex));
+                else if (campo.type !== 'file') {
+                    campo.setAttribute('value', campos[i].value);
+                    campo.toggleAttribute('checked', campos[i].checked);
+                }
+            });
+            copia.querySelectorAll('script').forEach(elemento => elemento.remove());
+            ultimaFoto = { classe: copia.className, estilo: copia.style.cssText, html: copia.innerHTML };
+            ultimosCampos = valores;
+            mudou = false;
+        }
+        if (lote.fotos.at(-1) !== ultimaFoto) lote.fotos.push(ultimaFoto);
+        return lote.fotos.length - 1;
+    }
+
+    // Avisa quando a execução atual termina, sem o atraso mínimo do setTimeout.
+    const canal = new MessageChannel();
+    canal.port1.onmessage = function() {
+        const { passos, fotos, cortado } = lote;
+        lote = null;
+        avisar('passos', { lote: { passos, fotos, cortado, agora: lerVariaveis(window.__passo.ler()) } });
+    };
+
+    window.__passo = function(linha, ler) {
+        if (!lote) {
+            lote = { passos: [], fotos: [], cortado: false, contagem: 0, inicio: performance.now() };
+            canal.port2.postMessage('fim');
+        }
+        lote.contagem++;
+        // Sem isto, uma repetição infinita congelaria a página.
+        if (lote.contagem > 500000 || (lote.contagem % 200 === 0 && performance.now() - lote.inicio > 3000)) {
+            linhaInterrompida = linha;
+            throw new Error('REPETICAO_SEM_FIM');
+        }
+        if (!dados.gravar) return;
+        if (lote.passos.length >= LIMITE_DE_PASSOS) {
+            lote.cortado = true;
+            return;
+        }
+        lote.passos.push({ linha, variaveis: lerVariaveis(ler()), foto: fotografar() });
+    };
+    window.__passo.ler = () => [];
+
+    // O código preparado só é usado se o navegador o aceitar. Senão, roda o original,
+    // e um erro de sintaxe aparece com a linha que o aluno vê.
+    let codigo = dados.codigo;
+    if (dados.preparado) {
+        try {
+            new Function(dados.preparado);
+            codigo = dados.preparado;
+        } catch {
+            // Fica com o original.
+        }
+    }
+    const script = document.createElement('script');
+    script.textContent = codigo;
+    document.body.append(script);
+
+    const cursor = document.createElement('div');
+    cursor.style.cssText = 'position:fixed;left:50%;top:90%;z-index:2147483647;width:26px;height:26px;margin:-13px;border-radius:50%;'
+        + 'background:rgba(255,176,32,.55);border:3px solid #7a4b00;box-sizing:border-box;pointer-events:none;opacity:0;'
+        + `transition:left ${450 * dados.ritmo}ms ease,top ${450 * dados.ritmo}ms ease,transform .12s,opacity .2s`;
+
+    const achar = passo => document.querySelectorAll(passo.alvo)[passo.indice ?? 0];
+
+    async function irAte(elemento) {
+        elemento.scrollIntoView({ block: 'center', behavior: 'instant' });
+        const lugar = elemento.getBoundingClientRect();
+        cursor.style.opacity = '1';
+        cursor.style.left = `${lugar.left + lugar.width / 2}px`;
+        cursor.style.top = `${lugar.top + lugar.height / 2}px`;
+        await pausa(520);
+    }
+
+    async function agir(passo) {
+        if (passo.acao === 'esperar') {
+            // Espera de verdade: o código do aluno pode depender de um temporizador.
+            await new Promise(resolver => setTimeout(resolver, Math.min(passo.ms ?? 500, 3000)));
+            return;
+        }
+        const elemento = achar(passo);
+        if (!elemento) return;
+        await irAte(elemento);
+        if (passo.acao === 'clicar') {
+            cursor.style.transform = 'scale(.6)';
+            await pausa(130);
+            for (let vez = 1; vez <= (passo.vezes ?? 1); vez++) {
+                elemento.click();
+                if (vez < passo.vezes) await pausa(140);
+            }
+            cursor.style.transform = '';
+        } else if (passo.acao === 'digitar') {
+            elemento.focus({ preventScroll: true });
+            elemento.value = '';
+            for (const letra of String(passo.texto ?? '')) {
+                elemento.value += letra;
+                elemento.dispatchEvent(new Event('input', { bubbles: true }));
+                await pausa(55);
+            }
+            elemento.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (passo.acao === 'escolher') {
+            elemento.value = passo.valor;
+            elemento.dispatchEvent(new Event('input', { bubbles: true }));
+            elemento.dispatchEvent(new Event('change', { bubbles: true }));
+        } else if (passo.acao === 'tecla') {
+            ['keydown', 'keyup'].forEach(tipo => elemento.dispatchEvent(new KeyboardEvent(tipo, { key: passo.tecla, bubbles: true })));
+        }
+        await pausa(200);
+    }
+
+    function medir(passo) {
+        if (passo.verifica === 'expressao') return (0, eval)(`(${passo.expressao})`);
+        if (passo.verifica === 'quantidade') return document.querySelectorAll(passo.alvo).length;
+        const elemento = achar(passo);
+        if (passo.verifica === 'existe') return Boolean(elemento);
+        if (!elemento) return undefined;
+        if (passo.verifica === 'texto') return elemento.textContent.trim().replace(/\s+/g, ' ');
+        if (passo.verifica === 'valor') return elemento.value;
+        if (passo.verifica === 'classe') return [...elemento.classList];
+        return elemento.checkVisibility();
+    }
+
+    function conferir(passo) {
+        let recebido;
+        try {
+            recebido = medir(passo);
+        } catch (falha) {
+            return { passou: false, recebido: falha.message };
+        }
+        let passou;
+        if ('contem' in passo) passou = Boolean(recebido?.includes?.(passo.contem));
+        else if (passo.verifica === 'classe') passou = Boolean(recebido?.includes(passo.igual));
+        else passou = JSON.stringify(recebido) === JSON.stringify(passo.igual ?? true);
+        return { passou, recebido: recebido === undefined ? 'nada' : typeof recebido === 'string' ? recebido : JSON.stringify(recebido) };
+    }
+
+    async function seguirRoteiro() {
+        document.documentElement.append(cursor);
+        await pausa(300);
+        for (const passo of dados.roteiro) {
+            avisar('vivo');
+            if (passo.acao) {
+                await agir(passo);
+                continue;
+            }
+            const resultado = conferir(passo);
+            const elemento = passo.alvo && achar(passo);
+            avisar('conferiu', { objetivo: passo.objetivo, ...resultado });
+            if (elemento && dados.ritmo) {
+                elemento.animate([
+                    { boxShadow: `0 0 0 5px ${resultado.passou ? '#1f9d63' : '#d64533'}` },
+                    { boxShadow: '0 0 0 14px transparent' }
+                ], { duration: 900 });
+            }
+            await pausa(700);
+        }
+        cursor.style.opacity = '0';
+        avisar('fim');
+    }
+
+    addEventListener('load', function() {
+        if (dados.roteiro) seguirRoteiro();
+    });
+}

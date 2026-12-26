@@ -163,14 +163,58 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 }
 
 .tutor {
+    --fala-fundo: #fff9ec;
+    --fala-borda: #ecc676;
+    --fala-halo: rgb(255 176 32 / 0.3);
     display: grid;
     grid-template-columns: 118px 1fr;
     gap: 14px;
     align-items: start;
+
+    &.feliz {
+        --fala-fundo: var(--verde-claro);
+        --fala-borda: var(--verde);
+        --fala-halo: rgb(20 120 74 / 0.28);
+    }
+    &.pensando {
+        --fala-fundo: var(--erro-claro);
+        --fala-borda: #d45b47;
+        --fala-halo: rgb(179 50 31 / 0.28);
+    }
 }
 
 #nome-tutor { display: block; margin-top: 4px; text-align: center; color: var(--tinta-fraca); font-size: 0.8rem; font-weight: 650; }
-#fala { min-height: 74px; font-size: 1.05rem; }
+#fala {
+    position: relative;
+    align-content: center;
+    min-height: 104px;
+    margin-top: 8px;
+    padding: 12px 15px;
+    border: 2px solid var(--fala-borda);
+    border-radius: 16px;
+    background: var(--fala-fundo);
+    box-shadow: 0 2px 8px rgb(24 48 43 / 0.06);
+    font-size: 1.03rem;
+    line-height: 1.48;
+    transition: background 0.25s, border-color 0.25s;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 50px;
+        left: -7px;
+        width: 11px;
+        height: 11px;
+        border-left: 2px solid var(--fala-borda);
+        border-bottom: 2px solid var(--fala-borda);
+        border-bottom-left-radius: 3px;
+        background: var(--fala-fundo);
+        rotate: 45deg;
+        transition: background 0.25s, border-color 0.25s;
+    }
+
+    code { background: rgb(24 48 43 / 0.09); color: var(--tinta); }
+}
 
 /* ---------- Blocos ---------- */
 

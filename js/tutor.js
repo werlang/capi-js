@@ -176,7 +176,13 @@ function falar(texto, humor = 'normal') {
     escrever(fala, texto);
     reagir(humor);
     capi.falar(texto);
-    if (!poucoMovimento) fala.animate([{ opacity: 0.2, translate: '0 4px' }, { opacity: 1, translate: '0 0' }], 250);
+    if (!poucoMovimento) {
+        fala.animate([
+            { transform: 'scale(0.97)', boxShadow: '0 0 0 0 var(--fala-halo)' },
+            { transform: 'scale(1.01)', boxShadow: '0 0 0 7px var(--fala-halo)', offset: 0.45 },
+            { transform: 'scale(1)', boxShadow: '0 2px 8px rgb(24 48 43 / 0.06)' }
+        ], { duration: 420, easing: 'ease-out' });
+    }
 }
 
 function reagir(humor) {

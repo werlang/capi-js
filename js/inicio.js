@@ -61,7 +61,7 @@ export async function montarInicio({
     painelProfessor.setAttribute('role', 'tabpanel');
     painelProfessor.setAttribute('aria-labelledby', 'aba-professor');
 
-    const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto });
+    const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto });
     painelAluno.append(carregadorAluno);
 
     const assistente = criarAssistenteProfessor({ falar, buscarTexto, abrirDeTexto });
@@ -240,8 +240,8 @@ async function lerArquivoJson(arquivo, { feedback, mostrarErro, abrirDeTexto, co
     }
 }
 
-/** Fluxo enxuto do aluno: enviar arquivo, colar ou escolher exemplo pronto. */
-function criarCarregadorAluno({ falar, abrirDeTexto }) {
+/** Fluxo enxuto do aluno: enviar arquivo, colar, montar tutor.json próprio ou escolher exemplo pronto. */
+function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto }) {
     const carregador = criar('div', 'carregador carregador-aluno');
     const { feedback, mostrarErro } = criarFeedback(falar);
 
@@ -251,11 +251,7 @@ function criarCarregadorAluno({ falar, abrirDeTexto }) {
     entradaArquivo.className = 'so-leitor';
     entradaArquivo.id = 'arquivo-json-aluno';
 
-    const zonaArquivo = criar('div', 'zona-arquivo');
-    const textoZona = criar('p', '', 'Arraste o arquivo .json da aula aqui ou escolha abaixo.');
-    const botoesAcao = criar('div', 'acoes-carregador');
-    const botaoUpload = criarBotao('Escolher arquivo .json', 'botao principal', () => entradaArquivo.click());
-    const botaoColar = criarBotao('Colar da área de transferência', 'botao', async () => {
+    const colarDaAreaDeTransferencia = async () => {
         feedback.replaceChildren();
         try {
             if (!navigator.clipboard?.readText) throw new Error('API indisponível');
@@ -263,6 +259,7 @@ function criarCarregadorAluno({ falar, abrirDeTexto }) {
             if (!texto.trim()) {
                 areaColar.open = true;
                 campoJson.focus();
+                campoJson.scrollIntoView({ block: 'center', behavior: 'smooth' });
                 mostrarErro([], 'A área de transferência está vazia. Cole o JSON no campo abaixo.');
                 return;
             }
@@ -271,9 +268,16 @@ function criarCarregadorAluno({ falar, abrirDeTexto }) {
         } catch {
             areaColar.open = true;
             campoJson.focus();
+            campoJson.scrollIntoView({ block: 'center', behavior: 'smooth' });
             mostrarErro([], 'Não foi possível ler a área de transferência automaticamente. Cole com Ctrl+V no campo abaixo.');
         }
-    });
+    };
+
+    const zonaArquivo = criar('div', 'zona-arquivo');
+    const textoZona = criar('p', '', 'Arraste o arquivo .json da aula aqui ou escolha abaixo.');
+    const botoesAcao = criar('div', 'acoes-carregador');
+    const botaoUpload = criarBotao('Escolher arquivo .json', 'botao principal', () => entradaArquivo.click());
+    const botaoColar = criarBotao('Colar da área de transferência', 'botao', colarDaAreaDeTransferencia);
 
     botoesAcao.append(botaoUpload, botaoColar);
     zonaArquivo.append(entradaArquivo, textoZona, botoesAcao);
@@ -303,8 +307,109 @@ function criarCarregadorAluno({ falar, abrirDeTexto }) {
     botoesColar.append(criarBotao('Abrir exercício', 'botao principal', () => abrirDeTexto(campoJson.value, { mostrarErro })));
     areaColar.append(campoJson, botoesColar);
 
-    carregador.append(zonaArquivo, areaColar, feedback);
+    const guiaAluno = criarGuiaAlunoJson({
+        falar,
+        buscarTexto,
+        aoColarAgora: colarDaAreaDeTransferencia
+    });
+
+    carregador.append(zonaArquivo, areaColar, feedback, guiaAluno);
     return carregador;
+}
+
+const MODELO_PEDIDO_ALUNO = 'Estou estudando e quero praticar passo a passo, com explicações antes do código e dicas graduais. Segue o exercício que o professor publicou:';
+
+/** Guia recolhível para o aluno transformar um exercício já publicado pelo professor em tutor.json. */
+function criarGuiaAlunoJson({ falar, buscarTexto, aoColarAgora }) {
+    const detalhes = criar('details', 'guia-aluno-json');
+    detalhes.append(criar('summary', '', 'Seu professor só mandou o enunciado (PDF, link ou texto)? Monte seu tutor.json'));
+
+    const passos = criar('ol', 'passos-aluno');
+
+    const criarItem = (numero, titulo, ...corpo) => {
+        const li = criar('li', 'passo-aluno');
+        const num = criar('span', 'passo-aluno-num', String(numero));
+        const conteudo = criar('div', 'passo-aluno-corpo');
+        conteudo.append(criar('strong', '', titulo), ...corpo);
+        li.append(num, conteudo);
+        return li;
+    };
+
+    const retorno = criar('p', 'retorno-passo');
+    retorno.setAttribute('role', 'status');
+
+    const detalhesPrompt = criar('details', 'detalhe-passo');
+    detalhesPrompt.hidden = true;
+    detalhesPrompt.append(criar('summary', '', 'Copiar prompt manualmente'));
+    const campoPrompt = criar('textarea');
+    campoPrompt.readOnly = true;
+    campoPrompt.rows = 7;
+    campoPrompt.setAttribute('aria-label', 'Texto completo do prompt para a IA');
+    detalhesPrompt.append(campoPrompt);
+
+    let promptCarregado = '';
+    const acoesPrompt = criar('div', 'acoes-passo');
+    const botaoPrompt = criarBotao('Copiar prompt para a IA', 'botao principal pequeno', async () => {
+        retorno.textContent = '';
+        try {
+            if (!promptCarregado) {
+                promptCarregado = extrairPrompt(await buscarTexto('PROMPT.md'));
+            }
+            if (!promptCarregado) throw new Error('O arquivo PROMPT.md está vazio.');
+            const copiou = await copiarTexto(promptCarregado);
+            if (copiou) {
+                retorno.textContent = 'Prompt copiado! Cole na sua IA junto com o exercício.';
+                falar('Prompt copiado! Cole na sua IA junto com o enunciado do professor e depois traga o JSON de volta.', 'feliz');
+            } else {
+                campoPrompt.value = promptCarregado;
+                detalhesPrompt.hidden = false;
+                detalhesPrompt.open = true;
+                campoPrompt.focus();
+                campoPrompt.select();
+                retorno.textContent = 'Selecione e copie com Ctrl+C (ou Cmd+C) no campo abaixo.';
+                falar('Não consegui copiar direto. Deixei o prompt selecionado ali embaixo.', 'pensando');
+            }
+        } catch (erro) {
+            retorno.textContent = `Não consegui carregar o prompt (${erro.message}).`;
+            falar('Não consegui abrir o prompt agora. Você pode abrir o arquivo PROMPT.md direto.', 'pensando');
+        }
+    });
+    const botaoExemplo = criarBotao('Copiar exemplo de mensagem', 'botao pequeno', async () => {
+        const copiou = await copiarTexto(MODELO_PEDIDO_ALUNO);
+        retorno.textContent = copiou ? 'Exemplo de mensagem copiado!' : 'Copie o texto do exemplo abaixo.';
+    });
+    acoesPrompt.append(botaoPrompt, botaoExemplo);
+
+    const textoModelo = escrever(criar('p', 'modelo-pedido'), MODELO_PEDIDO_ALUNO);
+
+    passos.append(
+        criarItem(
+            1,
+            'Pegue o exercício publicado',
+            escrever(criar('p', 'nota-passo'), 'Funciona com **PDF**, **link** (GitHub, página web) ou **texto copiado** de exercícios de JavaScript, HTML ou CSS.')
+        ),
+        criarItem(
+            2,
+            'Envie para sua IA favorita com o prompt pronto',
+            escrever(criar('p', 'nota-passo'), 'Cole o prompt abaixo no ChatGPT, Claude, Gemini ou Copilot junto com o enunciado e peça o arquivo JSON.'),
+            acoesPrompt,
+            retorno,
+            detalhesPrompt,
+            textoModelo
+        ),
+        criarItem(
+            3,
+            'Traga o JSON para cá',
+            escrever(criar('p', 'nota-passo'), 'Copie o bloco JSON devolvido pela IA (ou salve como `tutor.json`) e abra aqui em cima para começar com a Capi.'),
+            criar('div', 'acoes-passo')
+        )
+    );
+    passos.lastElementChild.querySelector('.acoes-passo').append(
+        criarBotao('Já copiei o JSON: abrir agora', 'botao principal pequeno', aoColarAgora)
+    );
+
+    detalhes.append(passos);
+    return detalhes;
 }
 
 /** Assistente guiado em 4 passos (um passo focado por vez) para o professor. */

@@ -1071,7 +1071,7 @@ function criarCaixaLink(titulo, valor, { abrir = false, bloco = false } = {}) {
 /** Cria o rodapé da tela inicial com assinatura e pill do repositório no GitHub. */
 function criarRodape() {
     const rodape = criar('footer', 'rodape-projeto');
-    const assinatura = escrever(criar('p'), 'Feito com calma de capivara por **Pablo Werlang**');
+    const assinatura = escrever(criar('p'), '**CapiJs** · por Pablo Werlang');
 
     const linkGithub = criar('a', 'rodape-github');
     linkGithub.href = 'https://github.com/werlang/capi-js';

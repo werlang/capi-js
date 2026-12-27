@@ -104,6 +104,7 @@ Verificações, sempre com `objetivo` e com `igual` ou `contem`:
 | `classe` | Se o elemento tem a classe |
 | `expressao` | Resultado de um JavaScript, em `expressao`. Ex.: `"somar(2, 3)"` com `"igual": 5` |
 | `alerta` | Texto exibido por `alert()`. Sem `indice`, olha o último alerta; com `indice` (0-based), olha um alerta específico |
+| `console` | Texto enviado por `console.log`/`info`/`warn`/`error`. Sem `indice`, junta todas as mensagens com `\n`; com `indice` (0-based), olha uma mensagem específica |
 
 `alvo` é um seletor CSS. Quando ele acha vários elementos, `indice` escolhe qual, a partir do 0.
 

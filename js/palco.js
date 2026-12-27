@@ -53,10 +53,10 @@ export class Palco {
      * Roda a página. Um iframe novo a cada vez descarta temporizadores e laços do anterior.
      *
      * @param {object} pedido html, base, css, codigo, roteiro (opcional), ritmo e gravar (guarda os passos).
-     * @param {{ aoErrar?: Function, aoConferir?: Function, aoPassar?: Function }} avisos
+     * @param {{ aoErrar?: Function, aoConferir?: Function, aoPassar?: Function, aoLogar?: Function }} avisos
      * @returns {Promise<{ fim: 'fim'|'erro'|'travou'|'cancelado', erro?: object }>} Só termina quando há roteiro.
      */
-    rodar(pedido, { aoErrar, aoConferir, aoPassar } = {}) {
+    rodar(pedido, { aoErrar, aoConferir, aoPassar, aoLogar } = {}) {
         this.#cancelar?.();
         const id = `execucao-${++contador}`;
         const moldura = document.createElement('iframe');
@@ -84,6 +84,7 @@ export class Palco {
                 if (source !== moldura.contentWindow || data?.origem !== 'tutor' || data.id !== id) return;
                 vigiar();
                 if (data.tipo === 'conferiu') aoConferir?.(data);
+                if (data.tipo === 'console') aoLogar?.(data);
                 if (data.tipo === 'passos' && pedido.gravar) aoPassar?.(data.lote);
                 if (data.tipo === 'fim') terminar({ fim: 'fim' });
                 if (data.tipo === 'erro') {

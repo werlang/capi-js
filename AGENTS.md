@@ -62,7 +62,7 @@ Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
 - **Ajudas:** exigem `fala` e ao menos uma condição (`seCodigo`, `seFalta`, `seErro`), todas regexes válidas. Nenhuma ajuda sem `seErro` deve disparar contra `etapa.solucao`.
 - **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based. Etapas com `objetivos` aceitam apenas `BLOCOS_COM_CODIGO` (`info`, `aposta`); blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) são exclusivos de etapas standalone (sem `objetivos`), que exigem ao menos um `quiz` ou `ordenar` (`BLOCOS_QUE_CONCLUEM`).
 - **Paradas:** `etapa.paradas` deve ser array de strings não vazias em etapa com objetivos.
-- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta']`. Etapas podem opcionalmente declarar `entradas` (array de `string | number | boolean | null`) para `prompt()`/`confirm()` no teste automático.
+- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console']`. Etapas podem opcionalmente declarar `entradas` (array de `string | number | boolean | null`) para `prompt()`/`confirm()` no teste automático.
 
 ## 4. Segurança e sandbox
 

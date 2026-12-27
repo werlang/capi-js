@@ -516,6 +516,7 @@ function entrar(novoIndice) {
 
         editor.codigo = progresso.codigos[etapa.id] ?? codigoAnterior(novoIndice);
         $('#estado-pagina').textContent = '';
+        limparConsole();
         palco.rodar({ ...pagina, codigo: '' });
         depurador.limpar();
         editor.marcarTrechos(etapa.paradas ?? []);
@@ -579,6 +580,7 @@ async function executar() {
     naPagina.forEach(objetivo => marcar(objetivo.id, false));
     if (naPagina.length) falar('Olho na página: vou testar como um visitante faria.');
     $('#estado-pagina').textContent = 'Testando...';
+    limparConsole();
     if (telaEstreita.matches) $('#area-pagina').scrollIntoView({ behavior: 'smooth' });
 
     depurador.comecar({ testando: true });
@@ -592,6 +594,7 @@ async function executar() {
         gravar: true
     }, {
         aoPassar: lote => depurador.receber(lote),
+        aoLogar: mostrarNoConsole,
         aoConferir({ objetivo, passou, recebido }) {
             // Um objetivo com várias verificações só vale se todas passarem.
             if (respostas.get(objetivo)?.passou !== false) respostas.set(objetivo, { passou, recebido });
@@ -634,9 +637,11 @@ function executarPassoAPasso() {
     if (executando || indice < 0) return;
     clearTimeout(relogioAjuda);
     $('#estado-pagina').textContent = '';
+    limparConsole();
     depurador.comecar({ passoAPasso: true });
     palco.rodar({ ...pagina, codigo: editor.codigo, gravar: true }, {
         aoPassar: lote => depurador.receber(lote),
+        aoLogar: mostrarNoConsole,
         aoErrar(erro) {
             falar(explicarErro(erro), 'pensando');
             if (erro.linha) editor.acender([erro.linha]);
@@ -726,8 +731,23 @@ function voltarInicio() {
     mostrarInicio();
 }
 
+function limparConsole() {
+    $('#console').hidden = true;
+    $('#console-saida').replaceChildren();
+}
+
+function mostrarNoConsole({ nivel = 'log', texto = '' }) {
+    const painel = $('#console');
+    const saida = $('#console-saida');
+    painel.hidden = false;
+    const item = criar('li', `log-${nivel}`, texto);
+    saida.append(item);
+    saida.scrollTop = saida.scrollHeight;
+}
+
 $('#executar').addEventListener('click', executar);
 $('#passo-a-passo').addEventListener('click', executarPassoAPasso);
 $('#lista').addEventListener('click', mostrarLista);
 $('#voltar-lista').addEventListener('click', () => listaAtual && mostrarListaExercicios());
 $('#voltar-inicio').addEventListener('click', voltarInicio);
+$('#limpar-console').addEventListener('click', limparConsole);

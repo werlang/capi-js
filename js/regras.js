@@ -7,7 +7,7 @@ export const TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'ex
 export const BLOCOS_COM_CODIGO = ['info', 'aposta'];
 export const BLOCOS_QUE_CONCLUEM = ['quiz', 'ordenar'];
 export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder'];
-export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta'];
+export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console'];
 
 /** Tira os comentários, sem confundir com barras que estejam dentro de textos. */
 export function semComentarios(codigo) {
@@ -161,7 +161,7 @@ export function validarConfig(config) {
             if (passo.verifica) {
                 exigir(VERIFICACOES.includes(passo.verifica), `${onde}: verificação "${passo.verifica}" não existe.`);
                 exigir(idsObjetivos.includes(passo.objetivo), `${onde}: aponta para um objetivo que não existe.`);
-                exigir(passo.verifica === 'alerta' || (passo.verifica === 'expressao' ? passo.expressao : passo.alvo), `${onde}: falta "alvo" ou "expressao".`);
+                exigir(['alerta', 'console'].includes(passo.verifica) || (passo.verifica === 'expressao' ? passo.expressao : passo.alvo), `${onde}: falta "alvo" ou "expressao".`);
                 exigir(['existe', 'visivel'].includes(passo.verifica) || 'igual' in passo || 'contem' in passo, `${onde}: falta "igual" ou "contem".`);
             }
         });

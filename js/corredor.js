@@ -161,6 +161,27 @@ export function corredor(dados) {
         return partes.length ? `{ ${partes.join(', ')} }` : valor.constructor && valor.constructor !== Object ? valor.constructor.name : '{}';
     }
 
+    // Console: encaminha para o DevTools e também envia ao painel do tutor.
+    const LIMITE_CONSOLE = 200;
+    const logs = [];
+    let totalLogs = 0;
+    const formatarConsole = args => args.map(arg => (typeof arg === 'string' ? arg : resumir(arg))).join(' ');
+    ['log', 'info', 'warn', 'error'].forEach(function(nivel) {
+        const original = console[nivel]?.bind(console);
+        console[nivel] = function(...args) {
+            original?.(...args);
+            const texto = formatarConsole(args);
+            if (totalLogs < LIMITE_CONSOLE) {
+                totalLogs++;
+                logs.push(texto);
+                avisar('console', { nivel, texto });
+            } else if (totalLogs === LIMITE_CONSOLE) {
+                totalLogs++;
+                avisar('console', { nivel: 'warn', texto: `... (limite de ${LIMITE_CONSOLE} mensagens no console)` });
+            }
+        };
+    });
+
     function lerVariaveis(lista) {
         const variaveis = [];
         lista.forEach(function([nome, ler, local]) {
@@ -300,6 +321,7 @@ export function corredor(dados) {
 
     function medir(passo) {
         if (passo.verifica === 'alerta') return passo.indice === undefined ? alertas.at(-1) : alertas[passo.indice];
+        if (passo.verifica === 'console') return passo.indice === undefined ? (logs.length ? logs.join('\n') : undefined) : logs[passo.indice];
         if (passo.verifica === 'expressao') return (0, eval)(`(${passo.expressao})`);
         if (passo.verifica === 'quantidade') return document.querySelectorAll(passo.alvo).length;
         const elemento = achar(passo);

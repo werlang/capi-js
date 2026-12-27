@@ -25,6 +25,7 @@ O código do aluno roda em um `iframe` isolado (`sandbox="allow-scripts allow-mo
 - Apenas JavaScript de navegador em **arquivo único**, sem `import`/`export`.
 - `fetch`, PHP e banco de dados não funcionam.
 - `alert`, `confirm` e `prompt` **funcionam**: no teste automático usam `entradas` / `acao: "responder"` e podem ser conferidos com `verifica: "alerta"`; na interação livre abrem normalmente no navegador (limite de 20 diálogos por execução).
+- `console.log`, `console.info`, `console.warn` e `console.error` aparecem automaticamente no painel **Console** do tutor (até 200 mensagens) e podem ser conferidos com `verifica: "console"`.
 - `localStorage` funciona, mas começa vazio a cada execução.
 - A gravação do passo a passo guarda até **1.500 passos**; laços infinitos são interrompidos em ~3 segundos.
 - Funções de seta curtas sem chaves (`x => x * 2`) contam como um passo só.
@@ -187,6 +188,7 @@ Use `{ "tipo": "experimento", "convite": "...", "html": "...", "css": "...", "js
 | `"visivel"` | `alvo` (`indice?`) | opcional (padrão `true`) |
 | `"expressao"` | `expressao` (código JS a avaliar) | obrigatória |
 | `"alerta"` | nenhum (`indice?` escolhe qual alerta; sem ele, olha o último) | obrigatória |
+| `"console"` | nenhum (`indice?` escolhe qual mensagem; sem ele, junta todas com `\n`) | obrigatória |
 
 Exemplo válido completo de `objetivos` + `roteiro`:
 ```json

@@ -174,6 +174,39 @@ test('a validação rejeita memoria não-objeto em animacao e opções não-stri
     assert.ok(validarConfig(comApostaInvalida).some(p => p.includes('"aposta"')));
 });
 
+test('a validação aceita verifica console válido e rejeita sem igual/contem', function() {
+    const base = {
+        versao: 1,
+        titulo: 'Console',
+        html: '<p>Veja o console</p>',
+        abertura: 'Oi',
+        final: { fala: 'Fim' },
+        etapas: [{
+            id: 'log',
+            titulo: 'Mostrar no console',
+            aprende: 'console.log',
+            fala: 'Escreva no console.',
+            inicio: '',
+            objetivos: [
+                { id: 'c1', texto: 'Mostra olá', erro: 'Mostrou `{recebido}`.' },
+                { id: 'c2', texto: 'Mostra 42 na segunda linha', erro: 'Mostrou `{recebido}`.' }
+            ],
+            roteiro: [
+                { verifica: 'console', objetivo: 'c1', contem: 'olá' },
+                { verifica: 'console', indice: 1, objetivo: 'c2', igual: '42' }
+            ],
+            dicas: ['Use console.log.'],
+            solucao: "console.log('olá');\nconsole.log(42);",
+            vitoria: 'Boa!'
+        }]
+    };
+    assert.deepEqual(validarConfig(base), []);
+
+    const invalido = structuredClone(base);
+    invalido.etapas[0].roteiro = [{ verifica: 'console', objetivo: 'c1' }];
+    assert.ok(validarConfig(invalido).some(p => p.includes('"igual" ou "contem"')));
+});
+
 test('erros comuns são explicados em português', function() {
     assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
     assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);

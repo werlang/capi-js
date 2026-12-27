@@ -90,7 +90,56 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 
 .sem-tutorial #lista { display: none; }
 
-/* ---------- Tela inicial: guia do professor e carregador ---------- */
+/* ---------- Tela inicial: seletor de perfil (aluno / professor) ---------- */
+
+.seletor-perfil {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    padding: 6px;
+    border: 1px solid var(--borda);
+    border-radius: 16px;
+    background: var(--papel-2);
+}
+
+.aba-perfil {
+    display: grid;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--tinta);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s, box-shadow 0.2s;
+
+    strong { font-size: 1rem; line-height: 1.2; }
+    span { color: var(--tinta-fraca); font-size: 0.84rem; line-height: 1.25; }
+    &:hover { background: rgb(255 255 255 / 0.65); }
+    &[aria-selected="true"] {
+        border-color: var(--verde);
+        background: var(--papel);
+        box-shadow: 0 2px 10px rgb(24 48 43 / 0.08);
+        strong { color: var(--verde); }
+    }
+}
+
+.fluxo-aluno, .fluxo-professor {
+    display: grid;
+    gap: 20px;
+}
+
+.fluxo-aluno .zona-arquivo {
+    padding: 28px 20px;
+    border-color: #9cb5ac;
+    background: linear-gradient(180deg, #f6faf8 0%, var(--papel-2) 100%);
+}
+
+@media (max-width: 520px) {
+    .seletor-perfil { grid-template-columns: 1fr; }
+}
 
 .passos-professor {
     display: grid;

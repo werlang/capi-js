@@ -1,7 +1,7 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, montarPedidoPalco, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, ehModoProfessor, montarPaginaDoConfig, montarPedidoPalco, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
@@ -454,11 +454,26 @@ async function mostrarInicio() {
     $('#voltar-lista').hidden = true;
     $('#lista').hidden = true;
     document.body.classList.add('sem-codigo', 'sem-tutorial');
+
+    const modoInicial = ehModoProfessor(location.search) ? 'professor' : 'aluno';
     await montarInicio({
         conteudo: $('#conteudo'),
         falar,
         abrirDeTexto,
-        buscarTexto
+        buscarTexto,
+        modoInicial,
+        aoTrocarModo(modo) {
+            const ehProf = modo === 'professor';
+            document.title = ehProf ? 'Tutor JS · Professor' : 'Tutor JS';
+            $('#nome-exercicio').textContent = ehProf ? 'Tutor JS · Professor' : 'Tutor JS';
+            $('#titulo').textContent = ehProf ? 'Crie e compartilhe tutoriais' : 'Abrir um exercício';
+            $('#contagem').textContent = ehProf ? 'Guia em 4 passos e montador de listas' : 'Pratique JS, HTML e CSS passo a passo';
+            try {
+                history.replaceState(null, '', ehProf ? `${location.pathname}?professor` : location.pathname);
+            } catch {
+                // Em contextos restritos, apenas troca a aba visualmente.
+            }
+        }
     });
 }
 

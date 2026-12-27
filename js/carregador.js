@@ -270,3 +270,14 @@ export function montarLinksCompartilhamento(urlJson, baseApp = 'https://exemplo.
 
     return { urlNormalizada, linkAluno, linkConferir, codigoIframe };
 }
+
+/**
+ * Indica se a URL inicial pede a abertura direta da aba de professor (`?professor` ou `?modo=professor`).
+ *
+ * @param {string} [search=''] Query string (ex.: `location.search`).
+ * @returns {boolean}
+ */
+export function ehModoProfessor(search = '') {
+    const parametros = new URLSearchParams(search);
+    return parametros.has('professor') || parametros.get('modo') === 'professor';
+}

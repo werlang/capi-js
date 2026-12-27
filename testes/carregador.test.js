@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     chaveProgresso,
     chaveProgressoLista,
+    ehModoProfessor,
     extrairPrompt,
     montarLinksCompartilhamento,
     montarListaJson,
@@ -154,4 +155,12 @@ test('montarPaginaDoConfig aceita linguagem html sem html inline e montarPedidoP
         montarPedidoPalco({ html: '<p>A</p>', css: '' }, 'console.log(2)', 'js'),
         { html: '<p>A</p>', css: '', codigo: 'console.log(2)' }
     );
+});
+
+test('ehModoProfessor reconhece ?professor e ?modo=professor', function() {
+    assert.equal(ehModoProfessor(''), false);
+    assert.equal(ehModoProfessor('?modo=aluno'), false);
+    assert.equal(ehModoProfessor('?professor'), true);
+    assert.equal(ehModoProfessor('?professor=1'), true);
+    assert.equal(ehModoProfessor('?modo=professor'), true);
 });

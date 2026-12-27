@@ -2,40 +2,200 @@ import { criar, criarBotao, escrever } from './texto.js';
 import { extrairPrompt, montarLinksCompartilhamento, montarListaJson } from './carregador.js';
 import { ehLista, validarEntrada } from './regras.js';
 
-const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelector e textContent; o foco hoje é eventos e if. Quero de 4 a 6 etapas curtas, separando explicação de prática. Segue o exercício:';
+const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelector e textContent; o foco hoje é eventos e if. Quero etapas curtas e incrementais, separando explicação de prática. Segue o exercício:';
 
 /**
- * Monta a tela inicial do Tutor JS voltada para o professor:
- * guia didático em 4 passos para preparar exercícios e gerar o `tutor.json` com IA,
- * área de teste/conferência de arquivos JSON e catálogo de exemplos prontos.
+ * Monta a tela inicial do Tutor JS com dois fluxos separados:
+ * - **Sou aluno**: interface limpa para abrir um exercício/lista `.json` ou testar um exemplo pronto.
+ * - **Sou professor**: guia didático em 4 passos (preparar, gerar com IA, conferir soluções e montar/compartilhar listas).
  *
  * @param {{
  *   conteudo: HTMLElement,
  *   falar: (texto: string, humor?: string) => void,
  *   abrirDeTexto: (texto: string, opcoes: { conferir?: boolean, mostrarErro: (lista: string[], aviso?: string) => void }) => Promise<void>,
- *   buscarTexto: (url: string) => Promise<string>
+ *   buscarTexto: (url: string) => Promise<string>,
+ *   modoInicial?: 'aluno' | 'professor',
+ *   aoTrocarModo?: (modo: 'aluno' | 'professor') => void
  * }} opcoes
  */
-export async function montarInicio({ conteudo, falar, abrirDeTexto, buscarTexto }) {
-    falar('Oi! Aqui você prepara seus exercícios para virar um tutorial guiado com IA — ou já abre um `tutor.json` pronto para testar.');
+export async function montarInicio({
+    conteudo,
+    falar,
+    abrirDeTexto,
+    buscarTexto,
+    modoInicial = 'aluno',
+    aoTrocarModo
+}) {
+    const seletor = criar('div', 'seletor-perfil');
+    seletor.setAttribute('role', 'tablist');
+    seletor.setAttribute('aria-label', 'Escolha como usar o Tutor JS');
 
-    const guia = criar('section', 'guia-professor');
+    const criarAba = (id, painelId, titulo, subtitulo) => {
+        const botao = criar('button', 'aba-perfil');
+        botao.type = 'button';
+        botao.id = id;
+        botao.setAttribute('role', 'tab');
+        botao.setAttribute('aria-controls', painelId);
+        botao.append(criar('strong', '', titulo), criar('span', '', subtitulo));
+        return botao;
+    };
+
+    const abaAluno = criarAba('aba-aluno', 'painel-aluno', 'Sou aluno', 'Abrir exercício ou lista');
+    const abaProfessor = criarAba('aba-professor', 'painel-professor', 'Sou professor', 'Criar com IA e montar listas');
+    seletor.append(abaAluno, abaProfessor);
+
+    const painelAluno = criar('section', 'fluxo-aluno');
+    painelAluno.id = 'painel-aluno';
+    painelAluno.setAttribute('role', 'tabpanel');
+    painelAluno.setAttribute('aria-labelledby', 'aba-aluno');
+
+    const painelProfessor = criar('section', 'fluxo-professor');
+    painelProfessor.id = 'painel-professor';
+    painelProfessor.setAttribute('role', 'tabpanel');
+    painelProfessor.setAttribute('aria-labelledby', 'aba-professor');
+
+    const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto });
+    painelAluno.append(carregadorAluno);
+
     const passos = criar('ol', 'passos-professor');
-
     passos.append(
         criarPasso1(),
         criarPasso2({ falar, buscarTexto }),
         criarPasso3({ falar, abrirDeTexto }),
         criarPasso4({ falar, abrirDeTexto })
     );
+    painelProfessor.append(passos);
 
-    guia.append(passos);
-    conteudo.append(guia);
+    const aplicarModo = (modo, { focar = false } = {}) => {
+        const ehProf = modo === 'professor';
+        abaAluno.setAttribute('aria-selected', String(!ehProf));
+        abaAluno.tabIndex = ehProf ? -1 : 0;
+        abaProfessor.setAttribute('aria-selected', String(ehProf));
+        abaProfessor.tabIndex = ehProf ? 0 : -1;
+        painelAluno.hidden = ehProf;
+        painelProfessor.hidden = !ehProf;
+        aoTrocarModo?.(ehProf ? 'professor' : 'aluno');
+        falar(
+            ehProf
+                ? 'Olá, professor! Siga os 4 passos para transformar seus exercícios em tutoriais guiados, conferir soluções e montar listas para a turma.'
+                : 'Oi! Envie o arquivo do exercício (ou da lista) aqui embaixo para começar — ou experimente um exemplo pronto.'
+        );
+        if (focar) (ehProf ? abaProfessor : abaAluno).focus();
+    };
 
-    await montarCatalogo(conteudo);
+    abaAluno.addEventListener('click', () => aplicarModo('aluno'));
+    abaProfessor.addEventListener('click', () => aplicarModo('professor'));
+    seletor.addEventListener('keydown', evento => {
+        if (evento.key === 'ArrowRight' || evento.key === 'ArrowLeft') {
+            evento.preventDefault();
+            const proximo = abaAluno.getAttribute('aria-selected') === 'true' ? 'professor' : 'aluno';
+            aplicarModo(proximo, { focar: true });
+        }
+    });
+
+    conteudo.append(seletor, painelAluno, painelProfessor);
+    aplicarModo(modoInicial === 'professor' ? 'professor' : 'aluno');
+
+    await montarCatalogo(painelAluno);
 }
 
-/** Cria a estrutura visual padrão de um passo numerado do guia. */
+/** Cria a área de feedback reutilizável nos carregadores. */
+function criarFeedback(falar) {
+    const feedback = criar('div', 'feedback-carregador');
+    feedback.setAttribute('role', 'status');
+    const mostrarErro = (lista, aviso = 'Não consegui abrir esse JSON:') => {
+        feedback.replaceChildren();
+        feedback.append(criar('p', 'erro-titulo', aviso));
+        if (lista?.length) {
+            const ul = criar('ul', 'problemas');
+            lista.forEach(item => ul.append(criar('li', '', item)));
+            feedback.append(ul);
+        }
+        falar(aviso, 'pensando');
+    };
+    return { feedback, mostrarErro };
+}
+
+/** Lê um arquivo `.json` selecionado e encaminha para abertura/conferência. */
+async function lerArquivoJson(arquivo, { feedback, mostrarErro, abrirDeTexto, conferir = false }) {
+    if (!arquivo) return;
+    feedback.replaceChildren();
+    try {
+        const texto = await arquivo.text();
+        await abrirDeTexto(texto, { conferir, mostrarErro });
+    } catch {
+        mostrarErro(['Não consegui ler o arquivo selecionado.']);
+    }
+}
+
+/** Fluxo enxuto do aluno: enviar arquivo, colar ou escolher exemplo pronto. */
+function criarCarregadorAluno({ falar, abrirDeTexto }) {
+    const carregador = criar('div', 'carregador carregador-aluno');
+    const { feedback, mostrarErro } = criarFeedback(falar);
+
+    const entradaArquivo = criar('input');
+    entradaArquivo.type = 'file';
+    entradaArquivo.accept = '.json,application/json';
+    entradaArquivo.className = 'so-leitor';
+    entradaArquivo.id = 'arquivo-json-aluno';
+
+    const zonaArquivo = criar('div', 'zona-arquivo');
+    const textoZona = criar('p', '', 'Arraste o arquivo .json da aula aqui ou escolha abaixo.');
+    const botoesAcao = criar('div', 'acoes-carregador');
+    const botaoUpload = criarBotao('Escolher arquivo .json', 'botao principal', () => entradaArquivo.click());
+    const botaoColar = criarBotao('Colar da área de transferência', 'botao', async () => {
+        feedback.replaceChildren();
+        try {
+            if (!navigator.clipboard?.readText) throw new Error('API indisponível');
+            const texto = await navigator.clipboard.readText();
+            if (!texto.trim()) {
+                areaColar.open = true;
+                campoJson.focus();
+                mostrarErro([], 'A área de transferência está vazia. Cole o JSON no campo abaixo.');
+                return;
+            }
+            campoJson.value = texto;
+            await abrirDeTexto(texto, { mostrarErro });
+        } catch {
+            areaColar.open = true;
+            campoJson.focus();
+            mostrarErro([], 'Não foi possível ler a área de transferência automaticamente. Cole com Ctrl+V no campo abaixo.');
+        }
+    });
+
+    botoesAcao.append(botaoUpload, botaoColar);
+    zonaArquivo.append(entradaArquivo, textoZona, botoesAcao);
+
+    entradaArquivo.addEventListener('change', () => {
+        lerArquivoJson(entradaArquivo.files?.[0], { feedback, mostrarErro, abrirDeTexto });
+        entradaArquivo.value = '';
+    });
+    zonaArquivo.addEventListener('dragover', evento => {
+        evento.preventDefault();
+        zonaArquivo.classList.add('arrastando');
+    });
+    zonaArquivo.addEventListener('dragleave', () => zonaArquivo.classList.remove('arrastando'));
+    zonaArquivo.addEventListener('drop', evento => {
+        evento.preventDefault();
+        zonaArquivo.classList.remove('arrastando');
+        lerArquivoJson(evento.dataTransfer?.files?.[0], { feedback, mostrarErro, abrirDeTexto });
+    });
+
+    const areaColar = criar('details', 'colar-json');
+    areaColar.append(criar('summary', '', 'Colar código JSON manualmente'));
+    const campoJson = criar('textarea');
+    campoJson.rows = 7;
+    campoJson.placeholder = '{\n    "versao": 1,\n    ...\n}';
+    campoJson.setAttribute('aria-label', 'Conteúdo JSON do exercício');
+    const botoesColar = criar('div', 'acoes-carregador');
+    botoesColar.append(criarBotao('Abrir exercício', 'botao principal', () => abrirDeTexto(campoJson.value, { mostrarErro })));
+    areaColar.append(campoJson, botoesColar);
+
+    carregador.append(zonaArquivo, areaColar, feedback);
+    return carregador;
+}
+
+/** Cria a estrutura visual padrão de um passo numerado do guia do professor. */
 function criarPasso(numero, titulo, resumo, ...elementos) {
     const item = criar('li', 'passo-professor');
     const cabecalho = criar('div', 'passo-topo');
@@ -78,7 +238,7 @@ function criarPasso1() {
     return criarPasso(
         1,
         'Prepare o exercício',
-        'Escolha uma atividade de JavaScript de navegador e separe o enunciado com o contexto da turma.',
+        'Escolha a atividade e separe o enunciado com o contexto da turma.',
         lista
     );
 }
@@ -89,7 +249,6 @@ function criarPasso2({ falar, buscarTexto }) {
     const retorno = criar('p', 'retorno-passo');
     retorno.setAttribute('role', 'status');
 
-    // Fallback caso a Clipboard API esteja bloqueada ou o professor queira revisar o texto antes de copiar.
     const detalhesPrompt = criar('details', 'detalhe-passo');
     detalhesPrompt.hidden = true;
     detalhesPrompt.append(criar('summary', '', 'Copiar prompt manualmente'));
@@ -159,34 +318,29 @@ function criarPasso2({ falar, buscarTexto }) {
     );
 }
 
-/** Passo 3: abrir, testar e conferir o tutor.json gerado. */
+/** Passo 3 (professor): conferir todas as soluções direto pelo arquivo ou abrir como aluno. */
 function criarPasso3({ falar, abrirDeTexto }) {
     const carregador = criar('div', 'carregador');
-    const feedback = criar('div', 'feedback-carregador');
-    feedback.setAttribute('role', 'status');
+    const { feedback, mostrarErro } = criarFeedback(falar);
 
-    const mostrarErro = (lista, aviso = 'Não consegui abrir esse JSON:') => {
-        feedback.replaceChildren();
-        feedback.append(criar('p', 'erro-titulo', aviso));
-        if (lista?.length) {
-            const ul = criar('ul', 'problemas');
-            lista.forEach(item => ul.append(criar('li', '', item)));
-            feedback.append(ul);
-        }
-        falar(aviso, 'pensando');
-    };
+    const entradaConferir = criar('input');
+    entradaConferir.type = 'file';
+    entradaConferir.accept = '.json,application/json';
+    entradaConferir.className = 'so-leitor';
+    entradaConferir.id = 'arquivo-json-prof-conferir';
 
-    const entradaArquivo = criar('input');
-    entradaArquivo.type = 'file';
-    entradaArquivo.accept = '.json,application/json';
-    entradaArquivo.className = 'so-leitor';
-    entradaArquivo.id = 'arquivo-json';
+    const entradaAbrir = criar('input');
+    entradaAbrir.type = 'file';
+    entradaAbrir.accept = '.json,application/json';
+    entradaAbrir.className = 'so-leitor';
+    entradaAbrir.id = 'arquivo-json-prof-abrir';
 
     const zonaArquivo = criar('div', 'zona-arquivo');
-    const textoZona = criar('p', '', 'Arraste um arquivo tutor.json aqui ou use os botões abaixo.');
+    const textoZona = criar('p', '', 'Envie ou arraste um `tutor.json` (ou lista) para conferir antes da aula.');
     const botoesAcao = criar('div', 'acoes-carregador');
-    const botaoUpload = criarBotao('Enviar arquivo .json', 'botao principal', () => entradaArquivo.click());
-    const botaoColar = criarBotao('Colar da área de transferência', 'botao', async () => {
+    const botaoConferirArquivo = criarBotao('Conferir arquivo .json', 'botao principal', () => entradaConferir.click());
+    const botaoAbrirArquivo = criarBotao('Abrir como aluno', 'botao', () => entradaAbrir.click());
+    const botaoColar = criarBotao('Colar da área de transferência', 'botao pequeno discreto', async () => {
         feedback.replaceChildren();
         try {
             if (!navigator.clipboard?.readText) throw new Error('API indisponível');
@@ -198,7 +352,7 @@ function criarPasso3({ falar, abrirDeTexto }) {
                 return;
             }
             campoJson.value = texto;
-            await abrirDeTexto(texto, { mostrarErro });
+            await abrirDeTexto(texto, { conferir: true, mostrarErro });
         } catch {
             areaColar.open = true;
             campoJson.focus();
@@ -206,23 +360,16 @@ function criarPasso3({ falar, abrirDeTexto }) {
         }
     });
 
-    botoesAcao.append(botaoUpload, botaoColar);
-    zonaArquivo.append(entradaArquivo, textoZona, botoesAcao);
+    botoesAcao.append(botaoConferirArquivo, botaoAbrirArquivo, botaoColar);
+    zonaArquivo.append(entradaConferir, entradaAbrir, escrever(textoZona, 'Envie ou arraste um `tutor.json` (ou lista) para conferir antes da aula.'), botoesAcao);
 
-    const lerArquivo = async arquivo => {
-        if (!arquivo) return;
-        feedback.replaceChildren();
-        try {
-            const texto = await arquivo.text();
-            await abrirDeTexto(texto, { mostrarErro });
-        } catch {
-            mostrarErro(['Não consegui ler o arquivo selecionado.']);
-        }
-    };
-
-    entradaArquivo.addEventListener('change', () => {
-        lerArquivo(entradaArquivo.files?.[0]);
-        entradaArquivo.value = '';
+    entradaConferir.addEventListener('change', () => {
+        lerArquivoJson(entradaConferir.files?.[0], { feedback, mostrarErro, abrirDeTexto, conferir: true });
+        entradaConferir.value = '';
+    });
+    entradaAbrir.addEventListener('change', () => {
+        lerArquivoJson(entradaAbrir.files?.[0], { feedback, mostrarErro, abrirDeTexto, conferir: false });
+        entradaAbrir.value = '';
     });
     zonaArquivo.addEventListener('dragover', evento => {
         evento.preventDefault();
@@ -232,40 +379,35 @@ function criarPasso3({ falar, abrirDeTexto }) {
     zonaArquivo.addEventListener('drop', evento => {
         evento.preventDefault();
         zonaArquivo.classList.remove('arrastando');
-        lerArquivo(evento.dataTransfer?.files?.[0]);
+        lerArquivoJson(evento.dataTransfer?.files?.[0], { feedback, mostrarErro, abrirDeTexto, conferir: true });
     });
 
     const areaColar = criar('details', 'colar-json');
-    areaColar.append(criar('summary', '', 'Colar JSON manualmente ou conferir soluções'));
+    areaColar.append(criar('summary', '', 'Colar JSON manualmente'));
     const campoJson = criar('textarea');
     campoJson.rows = 8;
     campoJson.placeholder = '{\n    "versao": 1,\n    "titulo": "Meu exercício",\n    "html": "...",\n    ...\n}';
     campoJson.setAttribute('aria-label', 'Conteúdo JSON do tutorial');
     const botoesColar = criar('div', 'acoes-carregador');
-    const abrirManual = criarBotao('Abrir tutorial', 'botao principal', () => abrirDeTexto(campoJson.value, { mostrarErro }));
-    const conferirManual = criarBotao('Conferir soluções (professor)', 'botao', () => abrirDeTexto(campoJson.value, { conferir: true, mostrarErro }));
-    botoesColar.append(abrirManual, conferirManual);
+    const conferirManual = criarBotao('Conferir soluções', 'botao principal', () => abrirDeTexto(campoJson.value, { conferir: true, mostrarErro }));
+    const abrirManual = criarBotao('Abrir como aluno', 'botao', () => abrirDeTexto(campoJson.value, { mostrarErro }));
+    botoesColar.append(conferirManual, abrirManual);
     areaColar.append(campoJson, botoesColar);
 
-    const notaConferencia = escrever(
-        criar('p', 'nota-passo'),
-        'Dica: use **Conferir soluções (professor)** para rodar automaticamente todas as etapas e validar o JSON antes da aula.'
-    );
-
-    carregador.append(zonaArquivo, areaColar, feedback, notaConferencia);
+    carregador.append(zonaArquivo, areaColar, feedback);
 
     return criarPasso(
         3,
-        'Teste e confira o JSON aqui',
-        'Envie ou cole um `tutor.json` único ou uma **lista de exercícios** (`tipo: "lista"`) para abrir como aluno ou conferir todas as soluções.',
+        'Confira as soluções e teste',
+        'Rode automaticamente todas as etapas para garantir que a solução passa e que o código inicial não entrega a resposta.',
         carregador
     );
 }
 
-/** Passo 4: compartilhar com os alunos via arquivo único da lista, link direto ou Moodle. */
+/** Passo 4 (professor): empacotar listas sem GitHub ou gerar link/iframe. */
 function criarPasso4({ falar, abrirDeTexto }) {
     const opcoes = criarListaTexto([
-        '**Arquivo único da lista (sem GitHub):** junte vários `tutor.json` em um único arquivo `.json` e anexe no Moodle ou Google Classroom para os alunos abrirem no Passo 3.',
+        '**Arquivo único da lista (sem GitHub):** junte vários `tutor.json` em um único arquivo `.json` e anexe no Moodle ou Google Classroom para os alunos abrirem na aba **Sou aluno**.',
         '**Link direto (`?json=`):** hospede o `tutor.json` (ou a lista) no GitHub / GitHub Pages e passe a URL no endereço. Links `github.com/.../blob/...` são convertidos automaticamente.',
         '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para ativar o modo embutido.'
     ]);
@@ -312,7 +454,7 @@ function criarPasso4({ falar, abrirDeTexto }) {
 
     return criarPasso(
         4,
-        'Compartilhe com a turma',
+        'Monte uma lista e compartilhe',
         'Depois de conferir que todas as etapas passam, empacote uma lista de exercícios ou gere o link de acesso.',
         opcoes,
         montador,
@@ -357,8 +499,7 @@ function criarMontadorLista({ falar, abrirDeTexto }) {
     acoesAdd.append(entradaMulti, botaoAdd);
 
     const listaVisual = criar('ol', 'itens-montador');
-    const feedback = criar('div', 'feedback-carregador');
-    feedback.setAttribute('role', 'status');
+    const { feedback, mostrarErro } = criarFeedback(falar);
 
     const acoesLista = criar('div', 'acoes-passo');
     const botaoBaixar = criarBotao('Baixar lista (.json)', 'botao principal pequeno', () => {
@@ -383,16 +524,6 @@ function criarMontadorLista({ falar, abrirDeTexto }) {
         executarAcaoLista(({ lista }) => abrirDeTexto(JSON.stringify(lista), { conferir: true, mostrarErro }));
     });
     acoesLista.append(botaoBaixar, botaoTestar, botaoConferir);
-
-    const mostrarErro = (mensagens, aviso = 'Confira os arquivos da lista:') => {
-        feedback.replaceChildren(criar('p', 'erro-titulo', aviso));
-        if (mensagens?.length) {
-            const ul = criar('ul', 'problemas');
-            mensagens.forEach(msg => ul.append(criar('li', '', msg)));
-            feedback.append(ul);
-        }
-        falar(aviso, 'pensando');
-    };
 
     const executarAcaoLista = callback => {
         feedback.replaceChildren();
@@ -557,11 +688,11 @@ async function montarCatalogo(conteudo) {
         });
         secaoExemplos.append(
             criar('h3', '', 'Exemplos prontos'),
-            criar('p', 'nota-passo', 'Quer ver como fica pronto antes de criar o seu? Abra um exemplo abaixo.'),
+            criar('p', 'nota-passo', 'Quer ver como funciona antes de abrir o seu? Escolha um exemplo.'),
             lista
         );
         conteudo.append(secaoExemplos);
     } catch {
-        // Sem catálogo disponível, o guia e o carregador continuam funcionando.
+        // Sem catálogo disponível, o aluno ainda pode enviar ou colar o JSON.
     }
 }

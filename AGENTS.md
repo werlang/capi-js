@@ -23,7 +23,8 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação, suporte a `alert`/`prompt`/`confirm` (simulados no teste automático e nativos com limite na interação livre), execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
 | `js/rastreador.js` | Instrumentação sintática do JS do aluno (preservando contagem de linhas) para gravação passo a passo e inspeção de variáveis. |
 | `js/depurador.js` | Controles de reprodução da gravação (*Próximo passo*, *Voltar*, *Continuar*, *Sair*) e painel de variáveis com destaque de mudanças. |
-| `js/editor.js` | Editor em camadas (`textarea` + `<pre>` colorido + calha de números de linha clicáveis para pontos de parada / `F9`). |
+| `js/editor.js` | Editor com CodeMirror 6 (carregado de `js/codemirror.js` via CDN `esm.sh`) e fallback automático offline para editor leve em camadas (`textarea` + `<pre>` + calha). |
+| `js/codemirror.js` | Wrapper assíncrono do CodeMirror 6 (JS/HTML/CSS, autocomplete, fechamento de chaves/tags, pontos de parada na calha e destaque de linha no passo a passo). |
 | `js/blocos.js` | Fábricas dos 6 tipos de bloco: `info`, `quiz`, `aposta`, `animacao`, `ordenar`, `experimento`. |
 | `js/conferencia.js` | Modo `?conferir` no navegador: `conferirTutorial` e `conferirLista` testam `solucao` e `codigoDePartida` de cada etapa no palco real. |
 | `js/erros.js` | Tradução de mensagens de erro JS comuns para PT-BR. |

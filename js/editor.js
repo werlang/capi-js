@@ -38,8 +38,13 @@ export function pintarCodigo(lugar, codigo, acesas = [], linguagem = 'js') {
     lugar.replaceChildren(...linhas);
 }
 
-/** Editor simples: um textarea transparente sobre o código pintado. */
+/** Editor principal: usa CodeMirror 6 (via CDN) com fallback imediato/offline para o editor leve nativo. */
 export class Editor {
+    #lugar;
+    #aoMudar;
+    #aoExecutar;
+    #folha;
+    #cm = null;
     #campo = criar('textarea');
     #pintura = criar('pre');
     #soltarTab = false;
@@ -47,21 +52,25 @@ export class Editor {
     #calha = criar('div', 'calha');
     #anterior = '';
     #parada = null;
+    #acesas = [];
     #linguagem = 'js';
     /** Linhas com ponto de parada. */
     pontos = new Set();
 
     constructor(lugar, { aoMudar, aoExecutar }) {
+        this.#lugar = lugar;
+        this.#aoMudar = aoMudar;
+        this.#aoExecutar = aoExecutar;
         this.#campo.spellcheck = false;
         this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM.js);
         this.#campo.setAttribute('autocapitalize', 'off');
         this.#pintura.setAttribute('aria-hidden', 'true');
-        const folha = criar('div', 'folha');
-        folha.append(this.#pintura, this.#campo, this.#calha);
-        lugar.append(folha);
+        this.#folha = criar('div', 'folha');
+        this.#folha.append(this.#pintura, this.#campo, this.#calha);
+        lugar.append(this.#folha);
 
         this.#campo.addEventListener('input', () => {
-            this.#moverPontos();
+            this.#moverPontos(this.#campo.value);
             this.#pintar();
             aoMudar(this.codigo);
         });
@@ -85,30 +94,68 @@ export class Editor {
             }
         });
         this.#campo.addEventListener('blur', () => { this.#soltarTab = false; });
+
+        this.#ativarCodeMirror();
+    }
+
+    async #ativarCodeMirror() {
+        try {
+            const { criarEditorCodeMirror } = await import('./codemirror.js');
+            const cm = await criarEditorCodeMirror(this.#lugar, {
+                codigo: this.#campo.value,
+                linguagem: this.#linguagem,
+                pontos: this.pontos,
+                parada: this.#parada,
+                acesas: this.#acesas,
+                aoMudar: novoCodigo => {
+                    this.#campo.value = novoCodigo;
+                    this.#moverPontos(novoCodigo);
+                    this.#syncMarcas();
+                    this.#aoMudar(novoCodigo);
+                },
+                aoExecutar: () => this.#aoExecutar(),
+                aoAlternarPonto: linha => this.alternarPonto(linha)
+            });
+            this.#cm = cm;
+            this.#folha.remove();
+            this.#syncMarcas();
+        } catch {
+            // Sem internet ou CDN bloqueada, mantém o editor leve nativo.
+        }
     }
 
     get codigo() {
-        return this.#campo.value;
+        return this.#cm ? this.#cm.lerCodigo() : this.#campo.value;
     }
 
     set codigo(valor) {
-        this.#campo.value = valor;
-        this.#moverPontos();
-        this.#pintar();
+        const texto = String(valor ?? '');
+        this.#campo.value = texto;
+        this.#moverPontos(texto);
+        if (this.#cm) {
+            this.#cm.definirCodigo(texto);
+            this.#syncMarcas();
+        } else {
+            this.#pintar();
+        }
     }
 
     /** Acende linhas por alguns segundos. */
     acender(linhas) {
-        this.#pintar(linhas);
+        this.#acesas = linhas ?? [];
+        this.#syncMarcas();
         clearTimeout(this.#relogio);
-        this.#relogio = setTimeout(() => this.#pintar(), 5000);
+        this.#relogio = setTimeout(() => {
+            this.#acesas = [];
+            this.#syncMarcas();
+        }, 5000);
     }
 
     /** Destaca a linha em que o passo a passo está; null tira o destaque. */
     parar(linha) {
         this.#parada = linha;
-        this.#pintar();
-        this.#pintura.children[linha - 1]?.scrollIntoView({ block: 'nearest' });
+        this.#syncMarcas();
+        if (!this.#cm) this.#pintura.children[linha - 1]?.scrollIntoView({ block: 'nearest' });
     }
 
     /** Troca a linguagem de destaque do editor (pontos de parada só valem para JS). */
@@ -119,7 +166,8 @@ export class Editor {
             this.#parada = null;
         }
         this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM[this.#linguagem]);
-        this.#pintar();
+        if (this.#cm) this.#cm.definirLinguagem(this.#linguagem);
+        this.#syncMarcas();
     }
 
     /** Põe ou tira um ponto de parada. Linha sem instrução passa a marca para a próxima que tenha. */
@@ -127,7 +175,7 @@ export class Editor {
         if (this.#linguagem !== 'js') return;
         if (this.pontos.has(linha)) this.pontos.delete(linha);
         else this.pontos.add(rastrear(this.codigo)?.linhas.find(possivel => possivel >= linha) ?? linha);
-        this.#pintar();
+        this.#syncMarcas();
     }
 
     /** Marca as linhas que contêm um dos trechos. */
@@ -136,14 +184,22 @@ export class Editor {
         this.codigo.split('\n').forEach((linha, i) => {
             if (trechos.some(trecho => linha.includes(trecho))) this.pontos.add(i + 1);
         });
-        this.#pintar();
+        this.#syncMarcas();
+    }
+
+    #syncMarcas() {
+        if (this.#cm) {
+            this.#cm.atualizarMarcas({ pontos: this.pontos, parada: this.#parada, acesas: this.#acesas });
+        } else {
+            this.#pintar(this.#acesas);
+        }
     }
 
     /** Quando linhas entram ou saem, os pontos acompanham o código deles. */
-    #moverPontos() {
+    #moverPontos(valor = this.#campo.value) {
         const antes = this.#anterior.split('\n');
-        const agora = this.#campo.value.split('\n');
-        this.#anterior = this.#campo.value;
+        const agora = valor.split('\n');
+        this.#anterior = valor;
         const diferenca = agora.length - antes.length;
         if (!this.pontos.size || !diferenca) return;
         let iguais = 0;

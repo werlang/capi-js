@@ -1,13 +1,13 @@
 import { criar, criarBotao, escrever } from './texto.js';
-import { ajudaPara, codigoDePartida, linhasNovas, objetivosNoCodigo, validarConfig } from './regras.js';
+import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, montarPaginaDoConfig, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
 import { explicarErro } from './erros.js';
 import { Palco } from './palco.js';
-import { conferirTutorial } from './conferencia.js';
+import { conferirLista, conferirTutorial } from './conferencia.js';
 import { montarInicio } from './inicio.js';
 
 const $ = seletor => document.querySelector(seletor);
@@ -21,6 +21,8 @@ const palco = new Palco($('#pagina'));
 const depurador = new Depurador({ editor, palco, controles: $('#depurador'), variaveis: $('#variaveis') });
 
 let embutido = false;
+let listaAtual = null;
+let indiceExercicio = -1;
 let config;
 let pagina;
 let chave;
@@ -72,11 +74,24 @@ async function iniciar() {
     try {
         const textoJson = await buscarTexto(origem.urlJson);
         const lido = JSON.parse(textoJson);
-        const problemas = validarConfig(lido);
+        const problemas = validarEntrada(lido);
         if (problemas.length) {
             mostrarProblemas('O tutor.json precisa de ajustes:', problemas);
             return;
         }
+        if (ehLista(lido)) {
+            await abrirLista({
+                novaLista: lido,
+                idOrigem: origem.idOrigem,
+                base: origem.base,
+                exigirHtmlInline: false,
+                conferir: parametros.has('conferir')
+            });
+            return;
+        }
+        listaAtual = null;
+        indiceExercicio = -1;
+        $('#voltar-lista').hidden = true;
         const paginaMontada = await montarPaginaDoConfig(lido, {
             base: origem.base,
             exigirHtmlInline: false,
@@ -93,7 +108,126 @@ async function iniciar() {
     }
 }
 
-async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', conferir = false }) {
+async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInline = false, conferir = false }) {
+    listaAtual = { config: novaLista, idOrigem, base, exigirHtmlInline };
+    indiceExercicio = -1;
+    config = undefined;
+    pagina = undefined;
+    document.body.classList.remove('sem-tutorial');
+    $('#voltar-inicio').hidden = embutido;
+
+    if (conferir) {
+        document.body.classList.add('sem-codigo');
+        $('#lista').hidden = true;
+        $('#voltar-lista').hidden = true;
+        $('#trilha').replaceChildren();
+        $('#acoes').replaceChildren();
+        $('#conteudo').replaceChildren();
+        await conferirLista({ lista: novaLista, base, exigirHtmlInline, buscarTexto, falar, conteudo: $('#conteudo') });
+        return;
+    }
+
+    mostrarListaExercicios();
+}
+
+function progressoDoExercicio(indiceEx) {
+    try {
+        const chaveEx = chaveProgressoLista(listaAtual.idOrigem, listaAtual.config, indiceEx, listaAtual.config.exercicios[indiceEx]);
+        const salvo = JSON.parse(localStorage.getItem(chaveEx));
+        return { feitas: Array.isArray(salvo?.feitas) ? salvo.feitas : [] };
+    } catch {
+        return { feitas: [] };
+    }
+}
+
+function mostrarListaExercicios() {
+    clearTimeout(relogioAjuda);
+    blocos.forEach(bloco => bloco.parar?.());
+    blocos = [];
+    document.querySelectorAll('.confete').forEach(papel => papel.remove());
+    indice = -1;
+    indiceExercicio = -1;
+    config = undefined;
+    pagina = undefined;
+
+    const lista = listaAtual.config;
+    const total = lista.exercicios.length;
+    const estados = lista.exercicios.map((ex, i) => {
+        const { feitas } = progressoDoExercicio(i);
+        const cumpridas = ex.etapas.filter(etapa => feitas.includes(etapa.id)).length;
+        return { ex, i, cumpridas, concluido: cumpridas === ex.etapas.length };
+    });
+    const concluidos = estados.filter(item => item.concluido).length;
+
+    document.title = `${lista.titulo} | Tutor JS`;
+    $('#nome-exercicio').textContent = 'Lista de exercícios';
+    $('#titulo').textContent = lista.titulo;
+    $('#contagem').textContent = `${concluidos} de ${total} ${total === 1 ? 'exercício concluído' : 'exercícios concluídos'}`;
+    $('#lista').hidden = true;
+    $('#voltar-lista').hidden = true;
+    $('#voltar-inicio').hidden = embutido;
+    $('#acoes').replaceChildren();
+    $('#conteudo').replaceChildren();
+    $('#rolagem').scrollTop = 0;
+    document.body.classList.add('sem-codigo');
+    document.body.classList.remove('sem-tutorial');
+
+    $('#trilha').replaceChildren(...estados.map(item => {
+        const marca = criar('i');
+        if (item.concluido) marca.classList.add('feita');
+        return marca;
+    }));
+
+    if (concluidos === total) {
+        falar('Parabéns! Você concluiu todos os exercícios desta lista.', 'feliz');
+    } else {
+        falar(lista.descricao || 'Escolha um exercício abaixo para começar. Seu progresso fica salvo neste navegador.');
+    }
+
+    const ol = criar('ol', 'lista-etapas');
+    estados.forEach(({ ex, i, cumpridas, concluido }) => {
+        const item = criar('li');
+        const subtitulo = concluido ? 'Concluído' : `${cumpridas} de ${ex.etapas.length} etapas`;
+        const botao = criarBotao('', `etapa${concluido ? ' feita' : ''}`, () => abrirExercicioDaLista(i));
+        botao.append(
+            criar('span', 'marca', concluido ? '✓' : String(i + 1)),
+            criar('strong', '', ex.titulo),
+            criar('span', 'aprende', subtitulo)
+        );
+        item.append(botao);
+        ol.append(item);
+    });
+    $('#conteudo').append(ol);
+
+    const proximo = estados.find(item => !item.concluido);
+    if (proximo) {
+        const comecouAlgum = estados.some(item => item.cumpridas > 0);
+        const rotulo = comecouAlgum ? `Continuar: ${proximo.ex.titulo}` : `Começar: ${proximo.ex.titulo}`;
+        $('#acoes').append(criarBotao(rotulo, 'botao principal', () => abrirExercicioDaLista(proximo.i)));
+    }
+}
+
+async function abrirExercicioDaLista(i) {
+    const exercicio = listaAtual.config.exercicios[i];
+    try {
+        const paginaMontada = await montarPaginaDoConfig(exercicio, {
+            base: listaAtual.base,
+            exigirHtmlInline: listaAtual.exigirHtmlInline,
+            buscarTexto
+        });
+        indiceExercicio = i;
+        $('#voltar-lista').hidden = false;
+        await abrirTutorial({
+            novoConfig: exercicio,
+            novaPagina: paginaMontada,
+            chaveCustomizada: chaveProgressoLista(listaAtual.idOrigem, listaAtual.config, i, exercicio)
+        });
+    } catch (erro) {
+        mostrarProblemas('Não consegui abrir este exercício da lista.', [erro.message]);
+    }
+}
+
+async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCustomizada = '', conferir = false }) {
     config = novoConfig;
     pagina = novaPagina;
     document.title = `${config.titulo} | Tutor JS`;
@@ -101,6 +235,7 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', conferir =
     $('#nome-tutor').textContent = config.tutor?.nome ?? 'Capi';
     document.body.classList.remove('sem-tutorial');
     $('#voltar-inicio').hidden = embutido;
+    $('#voltar-lista').hidden = !listaAtual || conferir;
 
     if (conferir) {
         document.body.classList.add('sem-codigo');
@@ -113,7 +248,7 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', conferir =
     }
 
     $('#lista').hidden = false;
-    chave = chaveProgresso(idOrigem, config);
+    chave = chaveCustomizada || chaveProgresso(idOrigem, config);
     progresso = { feitas: [], codigos: {}, atual: null };
     lerProgresso();
     const guardada = config.etapas.findIndex(etapa => etapa.id === progresso.atual);
@@ -134,11 +269,24 @@ async function abrirDeTexto(texto, { conferir = false, mostrarErro }) {
         mostrarErro([`JSON inválido: ${erro.message}`]);
         return;
     }
-    const problemas = validarConfig(lido);
+    const problemas = validarEntrada(lido);
     if (problemas.length) {
         mostrarErro(problemas);
         return;
     }
+    if (ehLista(lido)) {
+        await abrirLista({
+            novaLista: lido,
+            idOrigem: '',
+            base: '',
+            exigirHtmlInline: true,
+            conferir
+        });
+        return;
+    }
+    listaAtual = null;
+    indiceExercicio = -1;
+    $('#voltar-lista').hidden = true;
     try {
         const paginaMontada = await montarPaginaDoConfig(lido, { exigirHtmlInline: true });
         await abrirTutorial({
@@ -258,7 +406,23 @@ function mostrarFinal() {
         desafios.append(criar('h3', '', 'Para ir além'), itens);
         $('#conteudo').append(desafios);
     }
-    $('#acoes').append(criarBotao('Rever as etapas', 'botao', mostrarLista));
+    if (listaAtual) {
+        const proximo = listaAtual.config.exercicios[indiceExercicio + 1];
+        if (proximo) {
+            $('#acoes').append(
+                criarBotao(`Próximo exercício: ${proximo.titulo}`, 'botao principal', () => abrirExercicioDaLista(indiceExercicio + 1)),
+                criarBotao('Voltar para a lista', 'botao', mostrarListaExercicios),
+                criarBotao('Rever as etapas', 'botao discreto', mostrarLista)
+            );
+        } else {
+            $('#acoes').append(
+                criarBotao('Voltar para a lista', 'botao principal', mostrarListaExercicios),
+                criarBotao('Rever as etapas', 'botao', mostrarLista)
+            );
+        }
+    } else {
+        $('#acoes').append(criarBotao('Rever as etapas', 'botao', mostrarLista));
+    }
     progresso.atual = null;
     guardar();
     comemorar();
@@ -270,6 +434,8 @@ async function mostrarInicio() {
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
     indice = -1;
+    listaAtual = null;
+    indiceExercicio = -1;
     config = undefined;
     pagina = undefined;
     document.title = 'Tutor JS · Para professores';
@@ -280,6 +446,7 @@ async function mostrarInicio() {
     $('#acoes').replaceChildren();
     $('#conteudo').replaceChildren();
     $('#voltar-inicio').hidden = true;
+    $('#voltar-lista').hidden = true;
     $('#lista').hidden = true;
     document.body.classList.add('sem-codigo', 'sem-tutorial');
     await montarInicio({
@@ -562,4 +729,5 @@ function voltarInicio() {
 $('#executar').addEventListener('click', executar);
 $('#passo-a-passo').addEventListener('click', executarPassoAPasso);
 $('#lista').addEventListener('click', mostrarLista);
+$('#voltar-lista').addEventListener('click', () => listaAtual && mostrarListaExercicios());
 $('#voltar-inicio').addEventListener('click', voltarInicio);

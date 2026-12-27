@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
-import { ajudaPara, codigoCombina, codigoDePartida, linhasNovas, semComentarios, validarConfig } from '../js/regras.js';
+import { ajudaPara, codigoCombina, codigoDePartida, ehLista, linhasNovas, semComentarios, validarConfig, validarEntrada, validarLista } from '../js/regras.js';
 import { explicarErro } from '../js/erros.js';
 
 const raiz = new URL('../', import.meta.url);
@@ -126,6 +126,27 @@ test('a validação aceita entradas, acao responder e verifica alerta e rejeita 
     assert.ok(problemas.some(p => p.includes('"entradas"')));
     assert.ok(problemas.some(p => p.includes('"responder"')));
     assert.ok(problemas.some(p => p.includes('"igual" ou "contem"')));
+});
+
+test('ehLista, validarLista e validarEntrada validam listas de exercícios e rejeitam erros', function() {
+    const ex1 = ler('exemplos/placar/tutor.json');
+    const ex2 = { ...structuredClone(ex1), titulo: 'Segundo exercício', html: '<p>2</p>' };
+    const lista = { versao: 1, tipo: 'lista', titulo: 'Lista 01', descricao: 'Faça em ordem.', exercicios: [ex1, ex2] };
+
+    assert.equal(ehLista(lista), true);
+    assert.equal(ehLista(ex1), false);
+    assert.deepEqual(validarLista(lista), []);
+    assert.deepEqual(validarEntrada(lista), []);
+    assert.deepEqual(validarEntrada(ex1), []);
+
+    assert.ok(validarLista({ versao: 1, tipo: 'lista', titulo: ' ', exercicios: [] }).some(p => p.includes('titulo')));
+    assert.ok(validarLista({ versao: 1, tipo: 'lista', titulo: 'Lista', exercicios: [] }).some(p => p.includes('exercicios')));
+
+    const comListaAninhada = { versao: 1, tipo: 'lista', titulo: 'Pai', exercicios: [lista] };
+    assert.ok(validarLista(comListaAninhada).some(p => p.includes('lista dentro de outra lista')));
+
+    const exInvalido = { ...structuredClone(ex1), titulo: '' };
+    assert.ok(validarLista({ versao: 1, tipo: 'lista', titulo: 'Lista', exercicios: [exInvalido] }).some(p => p.includes('Exercício 1')));
 });
 
 test('erros comuns são explicados em português', function() {

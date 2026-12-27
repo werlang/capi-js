@@ -258,6 +258,55 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
     gap: 6px;
 }
 
+.montador-lista {
+    display: grid;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.campos-montador {
+    display: grid;
+    gap: 6px;
+
+    label { font-size: 0.9rem; font-weight: 650; }
+    input {
+        min-height: 40px;
+        padding: 6px 12px;
+        border: 2px solid var(--borda);
+        border-radius: 10px;
+        background: var(--papel);
+        color: var(--tinta);
+        font: inherit;
+    }
+}
+
+.itens-montador {
+    display: grid;
+    gap: 6px;
+    padding: 0;
+    list-style: none;
+}
+
+.item-montador {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 10px;
+    background: var(--papel);
+}
+
+.item-montador-info { font-size: 0.92rem; }
+
+.item-montador-acoes {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+}
+
 .carregador { display: grid; gap: 14px; }
 
 .zona-arquivo {

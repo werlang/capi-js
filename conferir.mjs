@@ -4,7 +4,7 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
-import { validarConfig } from './js/regras.js';
+import { ehLista, validarEntrada } from './js/regras.js';
 
 const alvo = process.argv[2];
 if (!alvo) {
@@ -17,9 +17,15 @@ const caminhoJson = ehArquivo ? alvo : join(alvo, 'tutor.json');
 const pasta = ehArquivo ? dirname(alvo) : alvo;
 
 const config = JSON.parse(await readFile(caminhoJson, 'utf8'));
-const problemas = validarConfig(config);
+const problemas = validarEntrada(config);
 
-if (!(typeof config.html === 'string' && config.html.trim())) {
+if (ehLista(config)) {
+    (config.exercicios ?? []).forEach((exercicio, indice) => {
+        if (!(typeof exercicio?.html === 'string' && exercicio.html.trim())) {
+            problemas.push(`Exercício ${indice + 1} (${exercicio?.titulo ?? 'sem título'}): precisa do campo "html" embutido para funcionar dentro da lista.`);
+        }
+    });
+} else if (!(typeof config.html === 'string' && config.html.trim())) {
     const arquivoPagina = join(pasta, config.pagina ?? 'index.html');
     if (!existsSync(arquivoPagina)) {
         problemas.push(`Não encontrei "html" no JSON nem o arquivo ${arquivoPagina}.`);

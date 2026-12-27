@@ -2,11 +2,14 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
     chaveProgresso,
+    chaveProgressoLista,
     extrairPrompt,
     montarLinksCompartilhamento,
+    montarListaJson,
     montarPaginaDoConfig,
     normalizarUrl,
-    resolverOrigemUrl
+    resolverOrigemUrl,
+    slugArquivo
 } from '../js/carregador.js';
 
 test('normalizarUrl converte links blob do GitHub para raw', function() {
@@ -96,4 +99,37 @@ test('montarLinksCompartilhamento gera links de aluno, conferência e iframe', f
     assert.equal(links.linkConferir, `${links.linkAluno}&conferir`);
     assert.match(links.codigoIframe, /^<iframe[\s\S]*embed=1"[\s\S]*<\/iframe>$/);
     assert.throws(() => montarLinksCompartilhamento('javascript:alert(1)', 'https://prof.github.io/tutor-js/'), /Protocolo/);
+});
+
+test('slugArquivo, chaveProgressoLista e montarListaJson funcionam corretamente', function() {
+    assert.equal(slugArquivo('Lista 01 — DOM & Eventos!'), 'lista-01-dom-eventos');
+    assert.equal(slugArquivo('   ', 'padrao'), 'padrao');
+
+    const lista = { titulo: 'Lista 01' };
+    const ex = { titulo: 'Placar da Gincana' };
+    assert.equal(
+        chaveProgressoLista('', lista, 0, ex),
+        'tutor:local:lista-01:ex-1:placar-da-gincana'
+    );
+    assert.equal(
+        chaveProgressoLista('https://exemplo.edu/l1.json', lista, 1, { id: 'calc', titulo: 'Calc' }),
+        'tutor:https://exemplo.edu/l1.json:ex-2:calc'
+    );
+
+    const pacote = montarListaJson({
+        titulo: 'Lista 01 — Eventos',
+        descricao: '  Resolva em ordem.  ',
+        exercicios: [ex]
+    });
+    assert.equal(pacote.nomeArquivo, 'lista-01-eventos.json');
+    assert.deepEqual(pacote.lista, {
+        versao: 1,
+        tipo: 'lista',
+        titulo: 'Lista 01 — Eventos',
+        descricao: 'Resolva em ordem.',
+        exercicios: [ex]
+    });
+
+    assert.throws(() => montarListaJson({ titulo: '   ', exercicios: [ex] }), /título/);
+    assert.throws(() => montarListaJson({ titulo: 'Lista', exercicios: [] }), /pelo menos um/);
 });

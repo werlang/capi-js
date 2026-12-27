@@ -169,6 +169,48 @@ export function validarConfig(config) {
     return problemas;
 }
 
+/** Diz se um objeto JSON representa uma lista (caderno) de exercícios. */
+export function ehLista(config) {
+    return Boolean(config && typeof config === 'object' && config.tipo === 'lista');
+}
+
+/**
+ * Procura problemas de formato em uma lista de exercícios (`tipo: "lista"`).
+ *
+ * @returns {string[]} Uma frase por problema; vazio quando está tudo certo.
+ */
+export function validarLista(lista) {
+    const problemas = [];
+    const exigir = (condicao, frase) => {
+        if (!condicao) problemas.push(frase);
+    };
+
+    if (!lista || typeof lista !== 'object') return ['O arquivo não contém um objeto JSON.'];
+    exigir(lista.versao === 1, 'versao: precisa ser 1.');
+    exigir(lista.tipo === 'lista', 'tipo: precisa ser "lista".');
+    exigir(typeof lista.titulo === 'string' && lista.titulo.trim().length > 0, 'titulo: está faltando.');
+    if (lista.descricao !== undefined) exigir(typeof lista.descricao === 'string', 'descricao: precisa ser um texto.');
+    if (!Array.isArray(lista.exercicios) || !lista.exercicios.length) {
+        problemas.push('exercicios: precisa ser uma lista com ao menos um exercício.');
+        return problemas;
+    }
+
+    lista.exercicios.forEach(function(exercicio, indice) {
+        const rotulo = `Exercício ${indice + 1} (${exercicio?.titulo ?? 'sem título'})`;
+        if (ehLista(exercicio)) {
+            problemas.push(`${rotulo}: não pode haver uma lista dentro de outra lista.`);
+            return;
+        }
+        validarConfig(exercicio).forEach(problema => problemas.push(`${rotulo}: ${problema}`));
+    });
+    return problemas;
+}
+
+/** Valida tanto um `tutor.json` único quanto uma lista de exercícios (`tipo: "lista"`). */
+export function validarEntrada(dados) {
+    return ehLista(dados) ? validarLista(dados) : validarConfig(dados);
+}
+
 function validarBloco(bloco, lugar, exigir) {
     exigir(TIPOS_BLOCO.includes(bloco.tipo), `${lugar}: tipo "${bloco.tipo}" não existe.`);
     if (bloco.tipo === 'info') exigir(bloco.titulo && bloco.texto, `${lugar}: precisa de "titulo" e "texto".`);

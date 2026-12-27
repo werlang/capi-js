@@ -138,3 +138,30 @@ O código roda de uma vez e é gravado; o aluno anda pela gravação. Por isso, 
 - `fetch`, PHP e banco de dados não funcionam no ambiente isolado.
 - `localStorage` funciona, mas começa vazio a cada execução.
 - `alert`, `confirm` e `prompt` funcionam: durante o teste automático usam `entradas` / `responder` e podem ser conferidos com `verifica: "alerta"`; quando o aluno interage livremente (ou no *Passo a passo*), abrem normalmente no navegador (com limite de 20 diálogos por execução).
+
+## Lista de exercícios (`tipo: "lista"`)
+
+Para entregar vários exercícios em um único arquivo `.json` (sem precisar de GitHub ou links separados), use um objeto de lista:
+
+```json
+{
+    "versao": 1,
+    "tipo": "lista",
+    "titulo": "Lista 01 — DOM e Eventos",
+    "descricao": "Resolva os exercícios na ordem.",
+    "exercicios": [
+        { "versao": 1, "titulo": "Exercício 1", "html": "...", "...": "..." },
+        { "versao": 1, "titulo": "Exercício 2", "html": "...", "...": "..." }
+    ]
+}
+```
+
+| Campo | Obrigatório | O que é |
+|---|---|---|
+| `versao` | sim | Sempre `1`. |
+| `tipo` | sim | Sempre `"lista"`. |
+| `titulo` | sim | Nome da lista de exercícios. |
+| `descricao` | não | Texto exibido pelo tutor na tela inicial da lista. |
+| `exercicios` | sim | Array não vazio de objetos `tutor.json` completos (com `"html"` embutido; não aceita lista dentro de lista). |
+
+O professor pode montar esse arquivo direto na tela inicial do Tutor JS (*Passo 4 → Montar lista com vários arquivos tutor.json*). O aluno envia o arquivo único (ou abre via `?json=<url-da-lista>`) e acompanha o progresso de toda a lista no navegador.

@@ -38,9 +38,11 @@ A própria página inicial do Tutor JS traz um **guia em 4 passos para professor
 
 ---
 
-## Como abrir um tutorial na página
+## Como abrir um tutorial ou lista de exercícios na página
 
-Na tela inicial do Tutor JS há quatro maneiras:
+Na tela inicial do Tutor JS há quatro maneiras (todas funcionam tanto com um `tutor.json` único quanto com uma **lista de exercícios** `tipo: "lista"`):
+
+> **Dica para professores (sem GitHub):** no *Passo 4* da página inicial há um **Montar lista com vários arquivos tutor.json**. Adicione os arquivos da aula, defina o título, confira todas as soluções e baixe um único arquivo `.json` para anexar no Moodle ou Google Classroom.
 
 ### 1. Enviar arquivo `.json`
 Clique em **Enviar arquivo .json** (ou arraste o arquivo para a área pontilhada). O tutorial abre na hora.

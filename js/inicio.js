@@ -1,5 +1,6 @@
 import { criar, criarBotao, escrever } from './texto.js';
-import { extrairPrompt, montarLinksCompartilhamento } from './carregador.js';
+import { extrairPrompt, montarLinksCompartilhamento, montarListaJson } from './carregador.js';
+import { ehLista, validarEntrada } from './regras.js';
 
 const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelector e textContent; o foco hoje é eventos e if. Quero de 4 a 6 etapas curtas, separando explicação de prática. Segue o exercício:';
 
@@ -25,7 +26,7 @@ export async function montarInicio({ conteudo, falar, abrirDeTexto, buscarTexto 
         criarPasso1(),
         criarPasso2({ falar, buscarTexto }),
         criarPasso3({ falar, abrirDeTexto }),
-        criarPasso4({ falar })
+        criarPasso4({ falar, abrirDeTexto })
     );
 
     guia.append(passos);
@@ -256,18 +257,20 @@ function criarPasso3({ falar, abrirDeTexto }) {
     return criarPasso(
         3,
         'Teste e confira o JSON aqui',
-        'Assim que o agente devolver o `tutor.json`, envie o arquivo ou cole abaixo para abrir como aluno ou conferir todas as soluções.',
+        'Envie ou cole um `tutor.json` único ou uma **lista de exercícios** (`tipo: "lista"`) para abrir como aluno ou conferir todas as soluções.',
         carregador
     );
 }
 
-/** Passo 4: compartilhar com os alunos via link direto, Moodle (iframe) ou arquivo. */
-function criarPasso4({ falar }) {
+/** Passo 4: compartilhar com os alunos via arquivo único da lista, link direto ou Moodle. */
+function criarPasso4({ falar, abrirDeTexto }) {
     const opcoes = criarListaTexto([
-        '**Link direto (`?json=`):** hospede o `tutor.json` no GitHub (ou GitHub Pages) e passe a URL no endereço. Links `github.com/.../blob/...` são convertidos automaticamente.',
-        '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para esconder o botão **Trocar JSON**.',
-        '**Sem hospedar nada:** envie o arquivo `.json` para os alunos abrirem aqui no Passo 3.'
+        '**Arquivo único da lista (sem GitHub):** junte vários `tutor.json` em um único arquivo `.json` e anexe no Moodle ou Google Classroom para os alunos abrirem no Passo 3.',
+        '**Link direto (`?json=`):** hospede o `tutor.json` (ou a lista) no GitHub / GitHub Pages e passe a URL no endereço. Links `github.com/.../blob/...` são convertidos automaticamente.',
+        '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para esconder o botão **Trocar JSON**.'
     ]);
+
+    const montador = criarMontadorLista({ falar, abrirDeTexto });
 
     const gerador = criar('details', 'detalhe-passo');
     gerador.append(criar('summary', '', 'Montar link para a turma e código do Moodle'));
@@ -310,10 +313,196 @@ function criarPasso4({ falar }) {
     return criarPasso(
         4,
         'Compartilhe com a turma',
-        'Depois de conferir que todas as etapas passam, escolha como entregar o exercício aos alunos.',
+        'Depois de conferir que todas as etapas passam, empacote uma lista de exercícios ou gere o link de acesso.',
         opcoes,
+        montador,
         gerador
     );
+}
+
+/** Constrói o montador interativo que empacota vários `tutor.json` em um único arquivo de lista. */
+function criarMontadorLista({ falar, abrirDeTexto }) {
+    const detalhes = criar('details', 'detalhe-passo');
+    detalhes.append(criar('summary', '', 'Montar lista com vários arquivos tutor.json'));
+
+    const container = criar('div', 'montador-lista');
+    const exercicios = [];
+
+    const campos = criar('div', 'campos-montador');
+    const rotuloTitulo = criar('label', '', 'Título da lista');
+    rotuloTitulo.htmlFor = 'titulo-lista';
+    const campoTitulo = criar('input');
+    campoTitulo.type = 'text';
+    campoTitulo.id = 'titulo-lista';
+    campoTitulo.placeholder = 'Lista 01 — DOM e Eventos';
+
+    const rotuloDesc = criar('label', '', 'Descrição para os alunos (opcional)');
+    rotuloDesc.htmlFor = 'descricao-lista';
+    const campoDescricao = criar('input');
+    campoDescricao.type = 'text';
+    campoDescricao.id = 'descricao-lista';
+    campoDescricao.placeholder = 'Resolva os exercícios na ordem.';
+
+    campos.append(rotuloTitulo, campoTitulo, rotuloDesc, campoDescricao);
+
+    const entradaMulti = criar('input');
+    entradaMulti.type = 'file';
+    entradaMulti.multiple = true;
+    entradaMulti.accept = '.json,application/json';
+    entradaMulti.className = 'so-leitor';
+    entradaMulti.id = 'arquivos-lista';
+
+    const acoesAdd = criar('div', 'acoes-passo');
+    const botaoAdd = criarBotao('Adicionar arquivos .json', 'botao pequeno', () => entradaMulti.click());
+    acoesAdd.append(entradaMulti, botaoAdd);
+
+    const listaVisual = criar('ol', 'itens-montador');
+    const feedback = criar('div', 'feedback-carregador');
+    feedback.setAttribute('role', 'status');
+
+    const acoesLista = criar('div', 'acoes-passo');
+    const botaoBaixar = criarBotao('Baixar lista (.json)', 'botao principal pequeno', () => {
+        executarAcaoLista(({ lista, nomeArquivo }) => {
+            const blob = new Blob([JSON.stringify(lista, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const link = criar('a');
+            link.href = url;
+            link.download = nomeArquivo;
+            document.body.append(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+            feedback.replaceChildren(criar('p', 'retorno-passo', `Arquivo "${nomeArquivo}" baixado com ${lista.exercicios.length} exercício(s).`));
+            falar(`Lista "${lista.titulo}" pronta! Agora é só enviar o arquivo ${nomeArquivo} para os alunos.`, 'feliz');
+        });
+    });
+    const botaoTestar = criarBotao('Testar lista agora', 'botao pequeno', () => {
+        executarAcaoLista(({ lista }) => abrirDeTexto(JSON.stringify(lista), { mostrarErro }));
+    });
+    const botaoConferir = criarBotao('Conferir soluções da lista', 'botao pequeno', () => {
+        executarAcaoLista(({ lista }) => abrirDeTexto(JSON.stringify(lista), { conferir: true, mostrarErro }));
+    });
+    acoesLista.append(botaoBaixar, botaoTestar, botaoConferir);
+
+    const mostrarErro = (mensagens, aviso = 'Confira os arquivos da lista:') => {
+        feedback.replaceChildren(criar('p', 'erro-titulo', aviso));
+        if (mensagens?.length) {
+            const ul = criar('ul', 'problemas');
+            mensagens.forEach(msg => ul.append(criar('li', '', msg)));
+            feedback.append(ul);
+        }
+        falar(aviso, 'pensando');
+    };
+
+    const executarAcaoLista = callback => {
+        feedback.replaceChildren();
+        try {
+            const pacote = montarListaJson({
+                titulo: campoTitulo.value,
+                descricao: campoDescricao.value,
+                exercicios
+            });
+            callback(pacote);
+        } catch (erro) {
+            mostrarErro([], erro.message);
+        }
+    };
+
+    const renderizarItens = () => {
+        listaVisual.replaceChildren();
+        const temItens = exercicios.length > 0;
+        botaoBaixar.disabled = !temItens;
+        botaoTestar.disabled = !temItens;
+        botaoConferir.disabled = !temItens;
+
+        if (!temItens) {
+            listaVisual.append(criar('li', 'nota-passo', 'Nenhum exercício adicionado ainda.'));
+            return;
+        }
+
+        exercicios.forEach((ex, i) => {
+            const li = criar('li', 'item-montador');
+            const info = criar('span', 'item-montador-info');
+            info.append(
+                criar('strong', '', `${i + 1}. ${ex.titulo}`),
+                criar('span', 'nota-passo', ` (${ex.etapas.length} ${ex.etapas.length === 1 ? 'etapa' : 'etapas'})`)
+            );
+            const acoesItem = criar('div', 'item-montador-acoes');
+            const subir = criarBotao('↑', 'botao pequeno discreto', () => {
+                if (i === 0) return;
+                [exercicios[i - 1], exercicios[i]] = [exercicios[i], exercicios[i - 1]];
+                renderizarItens();
+            });
+            subir.disabled = i === 0;
+            subir.setAttribute('aria-label', `Mover ${ex.titulo} para cima`);
+
+            const descer = criarBotao('↓', 'botao pequeno discreto', () => {
+                if (i === exercicios.length - 1) return;
+                [exercicios[i], exercicios[i + 1]] = [exercicios[i + 1], exercicios[i]];
+                renderizarItens();
+            });
+            descer.disabled = i === exercicios.length - 1;
+            descer.setAttribute('aria-label', `Mover ${ex.titulo} para baixo`);
+
+            const remover = criarBotao('Remover', 'botao pequeno discreto', () => {
+                exercicios.splice(i, 1);
+                renderizarItens();
+            });
+            acoesItem.append(subir, descer, remover);
+            li.append(info, acoesItem);
+            listaVisual.append(li);
+        });
+    };
+
+    entradaMulti.addEventListener('change', async () => {
+        const arquivos = [...(entradaMulti.files ?? [])];
+        entradaMulti.value = '';
+        if (!arquivos.length) return;
+        feedback.replaceChildren();
+        const erros = [];
+        let adicionados = 0;
+
+        for (const arquivo of arquivos) {
+            try {
+                const lido = JSON.parse(await arquivo.text());
+                const problemas = validarEntrada(lido);
+                if (problemas.length) {
+                    erros.push(`${arquivo.name}: ${problemas[0]}`);
+                    continue;
+                }
+                if (ehLista(lido)) {
+                    const semHtml = lido.exercicios.find(ex => !(typeof ex.html === 'string' && ex.html.trim()));
+                    if (semHtml) {
+                        erros.push(`${arquivo.name}: o exercício "${semHtml.titulo}" precisa do campo "html" embutido.`);
+                        continue;
+                    }
+                    exercicios.push(...lido.exercicios);
+                    adicionados += lido.exercicios.length;
+                } else {
+                    if (!(typeof lido.html === 'string' && lido.html.trim())) {
+                        erros.push(`${arquivo.name}: precisa do campo "html" embutido para funcionar dentro da lista.`);
+                        continue;
+                    }
+                    exercicios.push(lido);
+                    adicionados++;
+                }
+            } catch (erro) {
+                erros.push(`${arquivo.name}: JSON inválido (${erro.message}).`);
+            }
+        }
+
+        renderizarItens();
+        if (erros.length) {
+            mostrarErro(erros, adicionados ? `${adicionados} adicionado(s), mas alguns arquivos precisam de ajuste:` : 'Não consegui adicionar os arquivos:');
+        } else if (adicionados) {
+            feedback.append(criar('p', 'retorno-passo', `${adicionados} exercício(s) adicionado(s) à lista.`));
+        }
+    });
+
+    renderizarItens();
+    container.append(campos, acoesAdd, listaVisual, acoesLista, feedback);
+    detalhes.append(container);
+    return detalhes;
 }
 
 /** Cria um campo de saída pronto para copiar (link ou código iframe). */

@@ -124,6 +124,16 @@ export async function montarPaginaDoConfig(config, { base = '', exigirHtmlInline
     };
 }
 
+/** Converte um título ou identificador em slug seguro para chave ou nome de arquivo. */
+export function slugArquivo(texto, padrao = 'tutorial') {
+    return String(texto ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '') || padrao;
+}
+
 /**
  * Gera a chave estável usada para salvar o progresso do aluno no `localStorage`.
  *
@@ -133,14 +143,50 @@ export async function montarPaginaDoConfig(config, { base = '', exigirHtmlInline
  */
 export function chaveProgresso(idOrigem, config = {}) {
     if (idOrigem) return `tutor:${idOrigem}`;
-    const bruto = String(config.id || config.titulo || 'tutorial');
-    const slug = bruto
-        .normalize('NFD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '') || 'tutorial';
+    const slug = slugArquivo(config.id || config.titulo, 'tutorial');
     return `tutor:local:${slug}`;
+}
+
+/**
+ * Gera a chave estável de progresso para um exercício dentro de uma lista.
+ *
+ * @param {string} [idOrigem] Identificador da origem da lista.
+ * @param {object} lista Configuração da lista (`tipo: "lista"`).
+ * @param {number} indiceExercicio Índice 0-based do exercício na lista.
+ * @param {object} exercicio Configuração do exercício.
+ * @returns {string}
+ */
+export function chaveProgressoLista(idOrigem, lista, indiceExercicio, exercicio = {}) {
+    const baseLista = chaveProgresso(idOrigem, lista);
+    const slugEx = slugArquivo(exercicio.id || exercicio.titulo, `exercicio-${indiceExercicio + 1}`);
+    return `${baseLista}:ex-${indiceExercicio + 1}:${slugEx}`;
+}
+
+/**
+ * Empacota vários exercícios `tutor.json` em um único objeto de lista (`tipo: "lista"`)
+ * e sugere um nome de arquivo `.json` limpo para download.
+ *
+ * @param {{ titulo: string, descricao?: string, exercicios: object[] }} dados
+ * @returns {{ lista: object, nomeArquivo: string }}
+ */
+export function montarListaJson({ titulo, descricao = '', exercicios = [] }) {
+    const tituloLimpo = String(titulo ?? '').trim();
+    if (!tituloLimpo) throw new Error('Informe um título para a lista de exercícios.');
+    if (!Array.isArray(exercicios) || !exercicios.length) {
+        throw new Error('Adicione pelo menos um arquivo tutor.json à lista.');
+    }
+    const descricaoLimpa = String(descricao ?? '').trim();
+    const lista = {
+        versao: 1,
+        tipo: 'lista',
+        titulo: tituloLimpo,
+        ...(descricaoLimpa ? { descricao: descricaoLimpa } : {}),
+        exercicios
+    };
+    return {
+        lista,
+        nomeArquivo: `${slugArquivo(tituloLimpo, 'lista-exercicios')}.json`
+    };
 }
 
 /**

@@ -10,22 +10,22 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 
 | Caminho | Responsabilidade |
 |---|---|
-| `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-inicio`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
+| `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-inicio`, `#voltar-lista`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
 | `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
 | `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
-| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
-| `js/inicio.js` | Tela inicial voltada ao professor: guia didático em 4 passos (preparar exercício, copiar `PROMPT.md`, testar/conferir JSON via upload/clipboard/paste, gerar links/iframe) e catálogo de exemplos. |
+| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), suporte a exercício único e lista de exercícios (`tipo: "lista"`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/inicio.js` | Tela inicial voltada ao professor: guia didático em 4 passos (preparar exercício, copiar `PROMPT.md`, testar/conferir JSON ou lista via upload/clipboard/paste, montador de listas em arquivo único e gerador de links/iframe) e catálogo de exemplos. |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
-| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `chaveProgresso`, `extrairPrompt`, `montarLinksCompartilhamento`. |
-| `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
+| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |
+| `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `ehLista`, `validarLista`, `validarEntrada`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
 | `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts allow-modals">` via `srcdoc` e controla o retrato do passo a passo. |
 | `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação, suporte a `alert`/`prompt`/`confirm` (simulados no teste automático e nativos com limite na interação livre), execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
 | `js/rastreador.js` | Instrumentação sintática do JS do aluno (preservando contagem de linhas) para gravação passo a passo e inspeção de variáveis. |
 | `js/depurador.js` | Controles de reprodução da gravação (*Próximo passo*, *Voltar*, *Continuar*, *Sair*) e painel de variáveis com destaque de mudanças. |
 | `js/editor.js` | Editor em camadas (`textarea` + `<pre>` colorido + calha de números de linha clicáveis para pontos de parada / `F9`). |
 | `js/blocos.js` | Fábricas dos 6 tipos de bloco: `info`, `quiz`, `aposta`, `animacao`, `ordenar`, `experimento`. |
-| `js/conferencia.js` | Modo `?conferir` no navegador: testa `solucao` e `codigoDePartida` de cada etapa no palco real. |
+| `js/conferencia.js` | Modo `?conferir` no navegador: `conferirTutorial` e `conferirLista` testam `solucao` e `codigoDePartida` de cada etapa no palco real. |
 | `js/erros.js` | Tradução de mensagens de erro JS comuns para PT-BR. |
 | `js/texto.js` | Helpers de criação DOM e renderização segura de inline markdown (`` `código` `` e `**destaque**`, sem interpretar HTML). |
 | `conferir.mjs` | Validador CLI (Node): aceita `<arquivo.json>` ou `<pasta-do-exercicio>`. |

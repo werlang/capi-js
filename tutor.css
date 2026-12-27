@@ -719,19 +719,38 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 .exemplos-prontos { display: grid; gap: 10px; }
 
 .rodape-projeto {
-    margin-top: 8px;
-    padding-top: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 16px;
+    margin-top: 10px;
+    padding-top: 16px;
     border-top: 1px solid var(--borda);
     color: var(--tinta-fraca);
+    font-size: 0.88rem;
+
+    strong { color: var(--tinta); }
+}
+
+.rodape-github {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 12px;
+    border: 1px solid var(--borda);
+    border-radius: 999px;
+    background: var(--papel-2);
+    color: var(--tinta);
     font-size: 0.85rem;
-    text-align: center;
+    font-weight: 600;
+    text-decoration: none;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
 
-    a {
+    &:hover {
+        border-color: var(--verde);
+        background: var(--verde-claro);
         color: var(--verde);
-        font-weight: 650;
-        text-decoration: none;
-
-        &:hover { text-decoration: underline; }
     }
 }
 
@@ -1139,6 +1158,7 @@ iframe { display: block; width: 100%; height: 100%; border: 0; background: #fff;
     #depurador { padding: 8px 14px; }
     #pagina, #console { margin-inline: 14px; }
     .cartao-passo { padding: 14px; }
+    .rodape-projeto { justify-content: center; text-align: center; }
     .tutor { grid-template-columns: 84px 1fr; gap: 10px; }
     #fala {
         min-height: 78px;

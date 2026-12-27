@@ -113,12 +113,7 @@ export async function montarInicio({
         aplicarModo(modos[proximo].chave, { focar: true });
     });
 
-    const rodape = criar('footer', 'rodape-projeto');
-    const linkGithub = criar('a', '', 'GitHub');
-    linkGithub.href = 'https://github.com/werlang/capi-js';
-    linkGithub.target = '_blank';
-    linkGithub.rel = 'noopener';
-    rodape.append('CapiJs · Licença MIT · ', linkGithub);
+    const rodape = criarRodape();
 
     conteudo.append(seletor, painelInicio, painelAluno, painelProfessor, rodape);
     aplicarModo(modoInicial);
@@ -1071,6 +1066,33 @@ function criarCaixaLink(titulo, valor, { abrir = false, bloco = false } = {}) {
 
     caixa.append(topo, campo);
     return caixa;
+}
+
+/** Cria o rodapé da tela inicial com assinatura e pill do repositório no GitHub. */
+function criarRodape() {
+    const rodape = criar('footer', 'rodape-projeto');
+    const assinatura = escrever(criar('p'), 'Feito com calma de capivara por **Pablo Werlang**');
+
+    const linkGithub = criar('a', 'rodape-github');
+    linkGithub.href = 'https://github.com/werlang/capi-js';
+    linkGithub.target = '_blank';
+    linkGithub.rel = 'noopener';
+    linkGithub.setAttribute('aria-label', 'Abrir repositório werlang/capi-js no GitHub');
+
+    const NS = 'http://www.w3.org/2000/svg';
+    const icone = document.createElementNS(NS, 'svg');
+    icone.setAttribute('viewBox', '0 0 16 16');
+    icone.setAttribute('width', '16');
+    icone.setAttribute('height', '16');
+    icone.setAttribute('fill', 'currentColor');
+    icone.setAttribute('aria-hidden', 'true');
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z');
+    icone.append(path);
+
+    linkGithub.append(icone, criar('span', '', 'werlang/capi-js'));
+    rodape.append(assinatura, linkGithub);
+    return rodape;
 }
 
 /** Busca os exemplos prontos definidos em `catalogo.json`. */

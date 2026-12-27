@@ -57,14 +57,8 @@ export async function montarInicio({
     const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto });
     painelAluno.append(carregadorAluno);
 
-    const passos = criar('ol', 'passos-professor');
-    passos.append(
-        criarPasso1(),
-        criarPasso2({ falar, buscarTexto }),
-        criarPasso3({ falar, abrirDeTexto }),
-        criarPasso4({ falar, abrirDeTexto })
-    );
-    painelProfessor.append(passos);
+    const assistente = criarAssistenteProfessor({ falar, buscarTexto, abrirDeTexto });
+    painelProfessor.append(assistente.elemento);
 
     const aplicarModo = (modo, { focar = false } = {}) => {
         const ehProf = modo === 'professor';
@@ -75,11 +69,11 @@ export async function montarInicio({
         painelAluno.hidden = ehProf;
         painelProfessor.hidden = !ehProf;
         aoTrocarModo?.(ehProf ? 'professor' : 'aluno');
-        falar(
-            ehProf
-                ? 'Olá, professor! Siga os 4 passos para transformar seus exercícios em tutoriais guiados, conferir soluções e montar listas para a turma.'
-                : 'Oi! Envie o arquivo do exercício (ou da lista) aqui embaixo para começar — ou experimente um exemplo pronto.'
-        );
+        if (ehProf) {
+            assistente.falarAtual();
+        } else {
+            falar('Oi! Envie o arquivo do exercício (ou da lista) aqui embaixo para começar — ou experimente um exemplo pronto.');
+        }
         if (focar) (ehProf ? abaProfessor : abaAluno).focus();
     };
 
@@ -195,56 +189,153 @@ function criarCarregadorAluno({ falar, abrirDeTexto }) {
     return carregador;
 }
 
-/** Cria a estrutura visual padrão de um passo numerado do guia do professor. */
-function criarPasso(numero, titulo, resumo, ...elementos) {
-    const item = criar('li', 'passo-professor');
-    const cabecalho = criar('div', 'passo-topo');
+/** Assistente guiado em 4 passos (um passo focado por vez) para o professor. */
+function criarAssistenteProfessor({ falar, buscarTexto, abrirDeTexto }) {
+    const FALAS = [
+        'Passo 1: escolha um exercício de JS, HTML ou CSS e separe o enunciado com o contexto da turma.',
+        'Passo 2: copie o prompt pronto e cole no seu agente de IA junto com o exercício.',
+        'Passo 3: envie o `tutor.json` gerado para conferir se todas as soluções funcionam.',
+        'Passo 4: monte um arquivo único da lista (sem GitHub) ou gere o link e o iframe do Moodle.'
+    ];
+    const ROTULOS = ['Preparar', 'Prompt IA', 'Conferir', 'Entregar'];
+
+    let atual = 0;
+    const visitados = new Set([0]);
+    const concluidos = new Set();
+
+    const elemento = criar('div', 'assistente-professor');
+    const trilha = criar('ol', 'trilha-professor');
+    const botoesTrilha = ROTULOS.map((rotulo, i) => {
+        const li = criar('li');
+        const botao = criar('button', 'passo-trilha');
+        botao.type = 'button';
+        const numero = criar('span', 'passo-trilha-num', String(i + 1));
+        const nome = criar('span', 'passo-trilha-nome', rotulo);
+        botao.append(numero, nome);
+        botao.addEventListener('click', () => irPara(i, { rolar: true }));
+        li.append(botao);
+        trilha.append(li);
+        return { botao, numero };
+    });
+
+    const marcarConcluido = indice => {
+        concluidos.add(indice);
+        atualizarTrilha();
+    };
+
+    const atualizarTrilha = () => {
+        botoesTrilha.forEach(({ botao, numero }, i) => {
+            const ativo = i === atual;
+            const feito = concluidos.has(i) || (visitados.has(i) && i < atual);
+            botao.classList.toggle('ativo', ativo);
+            botao.classList.toggle('feito', feito && !ativo);
+            botao.setAttribute('aria-current', ativo ? 'step' : 'false');
+            numero.textContent = feito && !ativo ? '✓' : String(i + 1);
+        });
+    };
+
+    const irPara = (indice, { rolar = false } = {}) => {
+        if (indice > atual) concluidos.add(atual);
+        atual = indice;
+        visitados.add(indice);
+        cartoes.forEach((cartao, i) => { cartao.hidden = i !== atual; });
+        atualizarTrilha();
+        falar(FALAS[atual]);
+        if (rolar) {
+            document.querySelector('#rolagem')?.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+    };
+
+    const cartoes = [
+        criarPasso1({ aoAvancar: () => irPara(1, { rolar: true }) }),
+        criarPasso2({
+            falar,
+            buscarTexto,
+            aoCopiado: () => marcarConcluido(1),
+            aoVoltar: () => irPara(0, { rolar: true }),
+            aoAvancar: () => irPara(2, { rolar: true })
+        }),
+        criarPasso3({
+            falar,
+            abrirDeTexto,
+            aoVoltar: () => irPara(1, { rolar: true }),
+            aoAvancar: () => irPara(3, { rolar: true })
+        }),
+        criarPasso4({
+            falar,
+            abrirDeTexto,
+            aoVoltar: () => irPara(2, { rolar: true })
+        })
+    ];
+
+    cartoes.forEach((cartao, i) => { cartao.hidden = i !== 0; });
+    atualizarTrilha();
+    elemento.append(trilha, ...cartoes);
+
+    return {
+        elemento,
+        falarAtual: () => falar(FALAS[atual])
+    };
+}
+
+/** Cria o cartão focado de um passo do assistente do professor. */
+function criarCartaoPasso({ numero, total = 4, titulo, resumo, corpo, rodape }) {
+    const cartao = criar('section', 'cartao-passo');
+    const cabecalho = criar('header', 'cartao-passo-topo');
     cabecalho.append(
-        criar('span', 'passo-numero', String(numero)),
-        criar('h3', '', titulo)
+        criar('p', 'cartao-passo-etapa', `Passo ${numero} de ${total}`),
+        criar('h3', '', titulo),
+        escrever(criar('p', 'passo-resumo'), resumo)
     );
-    const corpo = criar('div', 'passo-corpo');
-    corpo.append(escrever(criar('p', 'passo-resumo'), resumo), ...elementos);
-    item.append(cabecalho, corpo);
-    return item;
+    const miolo = criar('div', 'passo-corpo');
+    miolo.append(...corpo);
+    const barra = criar('footer', 'rodape-passo');
+    barra.append(...rodape);
+    cartao.append(cabecalho, miolo, barra);
+    return cartao;
 }
 
-/** Cria uma lista com itens formatados via `escrever()`. */
-function criarListaTexto(itens) {
-    const lista = criar('ul', 'lista-guia');
-    itens.forEach(texto => lista.append(escrever(criar('li'), texto)));
-    return lista;
-}
+/** Passo 1: preparar o exercício em dois mini-cartões visuais. */
+function criarPasso1({ aoAvancar }) {
+    const grade = criar('div', 'grade-dicas');
 
-/** Copia texto para a área de transferência; retorna `true` se conseguiu. */
-async function copiarTexto(texto) {
-    try {
-        if (!navigator.clipboard?.writeText) return false;
-        await navigator.clipboard.writeText(texto);
-        return true;
-    } catch {
-        return false;
-    }
-}
+    const cardBom = criar('div', 'dica-card bom');
+    const listaBom = criar('ul', 'lista-guia');
+    [
+        '**JS** (DOM, eventos, `alert`, `prompt`, `console.log`), **HTML** e **CSS**.',
+        'Aceita **PDF**, **link**, **texto/código** ou **pasta local**.'
+    ].forEach(item => listaBom.append(escrever(criar('li'), item)));
+    cardBom.append(criar('strong', '', 'Funciona direto'), listaBom);
 
-/** Passo 1: como preparar o exercício antes de enviar ao agente. */
-function criarPasso1() {
-    const lista = criarListaTexto([
-        '**O que você pode enviar:** PDF do enunciado, link (GitHub, CodePen ou página web), texto/código colado ou pasta com HTML, CSS e JS.',
-        '**O que funciona no tutor:** JavaScript (incluindo `alert`, `prompt`, `confirm` e `console.log`), **HTML** e **CSS** com prévia ao vivo no navegador.',
-        '**O que simplificar antes:** `fetch`, PHP, banco de dados e `import`/`export` não rodam no ambiente isolado.',
-        '**Conte o contexto da turma:** semestre, tempo de aula, o que os alunos já sabem e o foco principal do exercício.'
-    ]);
-    return criarPasso(
-        1,
-        'Prepare o exercício',
-        'Escolha a atividade e separe o enunciado com o contexto da turma.',
-        lista
+    const cardAtencao = criar('div', 'dica-card atencao');
+    const listaAtencao = criar('ul', 'lista-guia');
+    [
+        '`fetch`, **PHP**, **banco de dados** e `import`/`export`.',
+        'Se o exercício usar algum deles, simplifique antes.'
+    ].forEach(item => listaAtencao.append(escrever(criar('li'), item)));
+    cardAtencao.append(criar('strong', '', 'Simplifique antes'), listaAtencao);
+
+    grade.append(cardBom, cardAtencao);
+
+    const notaContexto = escrever(
+        criar('p', 'nota-passo'),
+        'Dica: anote também o **contexto da turma** (semestre, tempo de aula e o que os alunos já sabem) para enviar junto ao prompt.'
     );
+
+    return criarCartaoPasso({
+        numero: 1,
+        titulo: 'Prepare o exercício',
+        resumo: 'Separe o enunciado ou o código da atividade antes de abrir seu agente de IA.',
+        corpo: [grade, notaContexto],
+        rodape: [
+            criar('span'),
+            criarBotao('Próximo: Copiar prompt →', 'botao principal', aoAvancar)
+        ]
+    });
 }
 
-/** Passo 2: copiar o PROMPT.md e enviar ao agente de IA. */
-function criarPasso2({ falar, buscarTexto }) {
+/** Passo 2: copiar o PROMPT.md e exemplo de mensagem visível. */
+function criarPasso2({ falar, buscarTexto, aoCopiado, aoVoltar, aoAvancar }) {
     const acoes = criar('div', 'acoes-passo');
     const retorno = criar('p', 'retorno-passo');
     retorno.setAttribute('role', 'status');
@@ -269,6 +360,7 @@ function criarPasso2({ falar, buscarTexto }) {
             if (!promptCarregado) throw new Error('O arquivo PROMPT.md está vazio.');
             const copiou = await copiarTexto(promptCarregado);
             if (copiou) {
+                aoCopiado?.();
                 retorno.textContent = 'Prompt copiado! Cole no seu agente de IA junto com o exercício.';
                 falar('Prompt copiado! Agora cole no seu agente de IA junto com o exercício e o contexto da turma.', 'feliz');
             } else {
@@ -298,28 +390,31 @@ function criarPasso2({ falar, buscarTexto }) {
 
     acoes.append(botaoCopiar, linkPrompt, linkFormato);
 
-    const exemploMensagem = criar('details', 'detalhe-passo');
-    exemploMensagem.append(criar('summary', '', 'Exemplo de mensagem para enviar junto'));
-    const textoModelo = escrever(criar('p', 'modelo-pedido'), MODELO_PEDIDO);
-    const botaoCopiarModelo = criarBotao('Copiar exemplo', 'botao pequeno', async () => {
-        const copiou = await copiarTexto(MODELO_PEDIDO);
-        retorno.textContent = copiou ? 'Exemplo de mensagem copiado!' : 'Copie o texto selecionado acima.';
-    });
-    exemploMensagem.append(textoModelo, botaoCopiarModelo);
-
-    return criarPasso(
-        2,
-        'Gere o tutor.json com um agente de IA',
-        'Copie o prompt pronto do Tutor JS e cole no ChatGPT, Claude, Gemini ou Copilot junto com o exercício.',
-        acoes,
-        retorno,
-        detalhesPrompt,
-        exemploMensagem
+    const exemploMensagem = criar('div', 'caixa-exemplo');
+    const topoExemplo = criar('div', 'caixa-link-topo');
+    topoExemplo.append(
+        criar('strong', '', 'Exemplo de mensagem para enviar junto'),
+        criarBotao('Copiar exemplo', 'botao pequeno', async () => {
+            const copiou = await copiarTexto(MODELO_PEDIDO);
+            retorno.textContent = copiou ? 'Exemplo de mensagem copiado!' : 'Selecione o texto acima para copiar.';
+        })
     );
+    exemploMensagem.append(topoExemplo, escrever(criar('p', 'modelo-pedido'), MODELO_PEDIDO));
+
+    return criarCartaoPasso({
+        numero: 2,
+        titulo: 'Gere o tutor.json com um agente de IA',
+        resumo: 'Copie o prompt pronto e cole no ChatGPT, Claude, Gemini ou Copilot junto com o exercício.',
+        corpo: [acoes, retorno, detalhesPrompt, exemploMensagem],
+        rodape: [
+            criarBotao('← Voltar', 'botao discreto', aoVoltar),
+            criarBotao('Já tenho o JSON: Conferir →', 'botao principal', aoAvancar)
+        ]
+    });
 }
 
 /** Passo 3 (professor): conferir todas as soluções direto pelo arquivo ou abrir como aluno. */
-function criarPasso3({ falar, abrirDeTexto }) {
+function criarPasso3({ falar, abrirDeTexto, aoVoltar, aoAvancar }) {
     const carregador = criar('div', 'carregador');
     const { feedback, mostrarErro } = criarFeedback(falar);
 
@@ -336,7 +431,7 @@ function criarPasso3({ falar, abrirDeTexto }) {
     entradaAbrir.id = 'arquivo-json-prof-abrir';
 
     const zonaArquivo = criar('div', 'zona-arquivo');
-    const textoZona = criar('p', '', 'Envie ou arraste um `tutor.json` (ou lista) para conferir antes da aula.');
+    const textoZona = escrever(criar('p'), 'Arraste o `tutor.json` (ou lista) aqui ou escolha uma ação abaixo.');
     const botoesAcao = criar('div', 'acoes-carregador');
     const botaoConferirArquivo = criarBotao('Conferir arquivo .json', 'botao principal', () => entradaConferir.click());
     const botaoAbrirArquivo = criarBotao('Abrir como aluno', 'botao', () => entradaAbrir.click());
@@ -361,7 +456,7 @@ function criarPasso3({ falar, abrirDeTexto }) {
     });
 
     botoesAcao.append(botaoConferirArquivo, botaoAbrirArquivo, botaoColar);
-    zonaArquivo.append(entradaConferir, entradaAbrir, escrever(textoZona, 'Envie ou arraste um `tutor.json` (ou lista) para conferir antes da aula.'), botoesAcao);
+    zonaArquivo.append(entradaConferir, entradaAbrir, textoZona, botoesAcao);
 
     entradaConferir.addEventListener('change', () => {
         lerArquivoJson(entradaConferir.files?.[0], { feedback, mostrarErro, abrirDeTexto, conferir: true });
@@ -396,35 +491,75 @@ function criarPasso3({ falar, abrirDeTexto }) {
 
     carregador.append(zonaArquivo, areaColar, feedback);
 
-    return criarPasso(
-        3,
-        'Confira as soluções e teste',
-        'Rode automaticamente todas as etapas para garantir que a solução passa e que o código inicial não entrega a resposta.',
-        carregador
-    );
+    return criarCartaoPasso({
+        numero: 3,
+        titulo: 'Confira as soluções antes da aula',
+        resumo: 'O tutor testa todas as etapas automaticamente para garantir que a solução passa e que o início não entrega a resposta.',
+        corpo: [carregador],
+        rodape: [
+            criarBotao('← Voltar', 'botao discreto', aoVoltar),
+            criarBotao('Próximo: Entregar à turma →', 'botao principal', aoAvancar)
+        ]
+    });
 }
 
-/** Passo 4 (professor): empacotar listas sem GitHub ou gerar link/iframe. */
-function criarPasso4({ falar, abrirDeTexto }) {
-    const opcoes = criarListaTexto([
-        '**Arquivo único da lista (sem GitHub):** junte vários `tutor.json` em um único arquivo `.json` e anexe no Moodle ou Google Classroom para os alunos abrirem na aba **Sou aluno**.',
-        '**Link direto (`?json=`):** hospede o `tutor.json` (ou a lista) no GitHub / GitHub Pages e passe a URL no endereço. Links `github.com/.../blob/...` são convertidos automaticamente.',
-        '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para ativar o modo embutido.'
-    ]);
+/** Passo 4 (professor): escolha direta entre Arquivo único (sem GitHub) ou Link / Moodle. */
+function criarPasso4({ falar, abrirDeTexto, aoVoltar }) {
+    const seletorEntrega = criar('div', 'opcoes-entrega');
+    seletorEntrega.setAttribute('role', 'group');
+    seletorEntrega.setAttribute('aria-label', 'Escolha como entregar para a turma');
 
-    const montador = criarMontadorLista({ falar, abrirDeTexto });
+    const criarOpcaoEntrega = (titulo, subtitulo) => {
+        const botao = criar('button', 'opcao-entrega');
+        botao.type = 'button';
+        botao.append(criar('strong', '', titulo), criar('span', '', subtitulo));
+        return botao;
+    };
 
-    const gerador = criar('details', 'detalhe-passo');
-    gerador.append(criar('summary', '', 'Montar link para a turma e código do Moodle'));
+    const btnArquivo = criarOpcaoEntrega('Arquivo único (sem GitHub)', 'Junte vários .json e poste no Moodle');
+    const btnLink = criarOpcaoEntrega('Link / Moodle (iframe)', 'Para um .json ou lista já hospedada');
+    seletorEntrega.append(btnArquivo, btnLink);
+
+    const painelArquivo = criarMontadorLista({ falar, abrirDeTexto });
+    const painelLink = criarGeradorLink({ falar });
+
+    const escolherEntrega = modo => {
+        const ehArquivo = modo === 'arquivo';
+        btnArquivo.setAttribute('aria-pressed', String(ehArquivo));
+        btnLink.setAttribute('aria-pressed', String(!ehArquivo));
+        painelArquivo.hidden = !ehArquivo;
+        painelLink.hidden = ehArquivo;
+    };
+
+    btnArquivo.addEventListener('click', () => escolherEntrega('arquivo'));
+    btnLink.addEventListener('click', () => escolherEntrega('link'));
+    escolherEntrega('arquivo');
+
+    return criarCartaoPasso({
+        numero: 4,
+        titulo: 'Entregue para a turma',
+        resumo: 'Escolha como você prefere disponibilizar os exercícios aos alunos.',
+        corpo: [seletorEntrega, painelArquivo, painelLink],
+        rodape: [criarBotao('← Voltar', 'botao discreto', aoVoltar)]
+    });
+}
+
+/** Gerador direto de links de aluno, conferência e iframe do Moodle. */
+function criarGeradorLink({ falar }) {
+    const painel = criar('div', 'painel-entrega');
+    const dica = escrever(
+        criar('p', 'nota-passo'),
+        'Funciona com **exercício único** ou **lista (`tipo: "lista"`)** hospedada em um endereço público (GitHub, GitHub Pages etc.). Links `github.com/.../blob/...` são convertidos automaticamente.'
+    );
 
     const formulario = criar('form', 'gerador-link');
-    const rotulo = criar('label', '', 'URL pública do seu tutor.json');
+    const rotulo = criar('label', '', 'URL pública do seu tutor.json (ou lista.json)');
     rotulo.htmlFor = 'url-compartilhar';
     const linhaEntrada = criar('div', 'gerador-entrada');
     const entrada = criar('input');
     entrada.type = 'url';
     entrada.id = 'url-compartilhar';
-    entrada.placeholder = 'https://github.com/usuario/repo/blob/main/tutor.json';
+    entrada.placeholder = 'https://github.com/usuario/repo/blob/main/lista-01.json';
     const botaoGerar = criar('button', 'botao principal pequeno', 'Gerar links');
     botaoGerar.type = 'submit';
     linhaEntrada.append(entrada, botaoGerar);
@@ -445,29 +580,22 @@ function criarPasso4({ falar, abrirDeTexto }) {
             falar('Pronto! Copie o link para a turma ou o código do Moodle logo abaixo.', 'feliz');
         } catch (erro) {
             saida.append(criar('p', 'erro-titulo', erro.message));
-            falar('Confira se a URL começa com https:// e aponta para o arquivo tutor.json.', 'pensando');
+            falar('Confira se a URL começa com https:// e aponta para o arquivo JSON.', 'pensando');
         }
     });
 
     formulario.append(rotulo, linhaEntrada, saida);
-    gerador.append(formulario);
-
-    return criarPasso(
-        4,
-        'Monte uma lista e compartilhe',
-        'Depois de conferir que todas as etapas passam, empacote uma lista de exercícios ou gere o link de acesso.',
-        opcoes,
-        montador,
-        gerador
-    );
+    painel.append(dica, formulario);
+    return painel;
 }
 
-/** Constrói o montador interativo que empacota vários `tutor.json` em um único arquivo de lista. */
+/** Montador direto que empacota vários `tutor.json` em um único arquivo de lista. */
 function criarMontadorLista({ falar, abrirDeTexto }) {
-    const detalhes = criar('details', 'detalhe-passo');
-    detalhes.append(criar('summary', '', 'Montar lista com vários arquivos tutor.json'));
-
-    const container = criar('div', 'montador-lista');
+    const container = criar('div', 'painel-entrega montador-lista');
+    const dica = escrever(
+        criar('p', 'nota-passo'),
+        'Adicione os arquivos `tutor.json` da aula, baixe o arquivo único e envie para os alunos abrirem na aba **Sou aluno**.'
+    );
     const exercicios = [];
 
     const campos = criar('div', 'campos-montador');
@@ -631,9 +759,8 @@ function criarMontadorLista({ falar, abrirDeTexto }) {
     });
 
     renderizarItens();
-    container.append(campos, acoesAdd, listaVisual, acoesLista, feedback);
-    detalhes.append(container);
-    return detalhes;
+    container.append(dica, campos, acoesAdd, listaVisual, acoesLista, feedback);
+    return container;
 }
 
 /** Cria um campo de saída pronto para copiar (link ou código iframe). */

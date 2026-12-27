@@ -141,40 +141,167 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
     .seletor-perfil { grid-template-columns: 1fr; }
 }
 
-.passos-professor {
+.assistente-professor {
     display: grid;
     gap: 16px;
+}
+
+.trilha-professor {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
     padding: 0;
     list-style: none;
 }
 
-.passo-professor {
+.passo-trilha {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+    padding: 10px 6px;
+    border: 2px solid var(--borda);
+    border-radius: 12px;
+    background: var(--papel);
+    color: var(--tinta-fraca);
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, background 0.2s, color 0.2s;
+
+    &:hover { border-color: var(--verde); color: var(--tinta); }
+    &.ativo {
+        border-color: var(--verde);
+        background: var(--verde-claro);
+        color: var(--verde);
+        font-weight: 700;
+    }
+    &.feito {
+        border-color: #9ec9b4;
+        color: var(--tinta);
+    }
+}
+
+.passo-trilha-num {
     display: grid;
-    gap: 12px;
-    padding: 18px;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 999px;
+    background: var(--papel-2);
+    font-size: 0.82rem;
+    font-weight: 750;
+}
+
+.passo-trilha.ativo .passo-trilha-num,
+.passo-trilha.feito .passo-trilha-num {
+    background: var(--verde);
+    color: #fff;
+}
+
+.cartao-passo {
+    display: grid;
+    gap: 16px;
+    padding: 20px;
     border: 2px solid var(--borda);
     border-radius: 16px;
     background: var(--papel);
 }
 
-.passo-topo {
-    display: flex;
-    align-items: center;
-    gap: 12px;
+.cartao-passo-topo {
+    display: grid;
+    gap: 4px;
 
-    h3 { font-size: 1.08rem; }
+    h3 { font-size: 1.2rem; }
 }
 
-.passo-numero {
-    flex: none;
-    display: grid;
-    place-items: center;
-    width: 32px;
-    height: 32px;
-    border-radius: 10px;
-    background: var(--verde);
-    color: #fff;
+.cartao-passo-etapa {
+    color: var(--verde);
+    font-size: 0.78rem;
     font-weight: 750;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+.grade-dicas {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.dica-card {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    font-size: 0.92rem;
+
+    &.bom { border-color: #b7dec9; background: #f2fbf6; }
+    &.atencao { border-color: #ecd194; background: #fff9eb; }
+}
+
+.caixa-exemplo {
+    display: grid;
+    gap: 8px;
+    padding: 12px 14px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--papel-2);
+}
+
+.opcoes-entrega {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.opcao-entrega {
+    display: grid;
+    gap: 2px;
+    padding: 12px 14px;
+    border: 2px solid var(--borda);
+    border-radius: 12px;
+    background: var(--papel-2);
+    color: var(--tinta);
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    strong { font-size: 0.95rem; }
+    span { color: var(--tinta-fraca); font-size: 0.82rem; }
+    &:hover { border-color: var(--verde); }
+    &[aria-pressed="true"] {
+        border-color: var(--verde);
+        background: var(--verde-claro);
+        strong { color: var(--verde); }
+    }
+}
+
+.painel-entrega {
+    display: grid;
+    gap: 12px;
+    padding: 14px;
+    border: 1px solid var(--borda);
+    border-radius: 12px;
+    background: var(--papel-2);
+}
+
+.rodape-passo {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--borda);
+}
+
+@media (max-width: 600px) {
+    .trilha-professor { grid-template-columns: 1fr 1fr; }
+    .grade-dicas, .opcoes-entrega { grid-template-columns: 1fr; }
 }
 
 .passo-corpo {

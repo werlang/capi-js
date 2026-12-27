@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
     chaveProgresso,
     chaveProgressoLista,
+    ehModoLivre,
     ehModoProfessor,
     extrairPrompt,
     montarLinksCompartilhamento,
@@ -173,4 +174,12 @@ test('resolverModoInicio resolve inicio, aluno e professor', function() {
     assert.equal(resolverModoInicio('?modo=aluno'), 'aluno');
     assert.equal(resolverModoInicio('?professor'), 'professor');
     assert.equal(resolverModoInicio('?modo=professor'), 'professor');
+});
+
+test('ehModoLivre reconhece ?livre, ?editor e ?modo=livre', function() {
+    assert.equal(ehModoLivre(''), false);
+    assert.equal(ehModoLivre('?aluno'), false);
+    assert.equal(ehModoLivre('?livre'), true);
+    assert.equal(ehModoLivre('?editor'), true);
+    assert.equal(ehModoLivre('?modo=livre'), true);
 });

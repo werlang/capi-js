@@ -16,7 +16,8 @@ const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelec
  *   abrirDeTexto: (texto: string, opcoes: { conferir?: boolean, mostrarErro: (lista: string[], aviso?: string) => void }) => Promise<void>,
  *   buscarTexto: (url: string) => Promise<string>,
  *   modoInicial?: 'inicio' | 'aluno' | 'professor',
- *   aoTrocarModo?: (modo: 'inicio' | 'aluno' | 'professor') => void
+ *   aoTrocarModo?: (modo: 'inicio' | 'aluno' | 'professor') => void,
+ *   aoAbrirLivre?: () => void
  * }} opcoes
  */
 export async function montarInicio({
@@ -25,7 +26,8 @@ export async function montarInicio({
     abrirDeTexto,
     buscarTexto,
     modoInicial = 'inicio',
-    aoTrocarModo
+    aoTrocarModo,
+    aoAbrirLivre
 }) {
     const seletor = criar('div', 'seletor-perfil');
     seletor.setAttribute('role', 'tablist');
@@ -61,7 +63,7 @@ export async function montarInicio({
     painelProfessor.setAttribute('role', 'tabpanel');
     painelProfessor.setAttribute('aria-labelledby', 'aba-professor');
 
-    const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto });
+    const carregadorAluno = criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto, aoAbrirLivre });
     painelAluno.append(carregadorAluno);
 
     const assistente = criarAssistenteProfessor({ falar, buscarTexto, abrirDeTexto });
@@ -94,7 +96,8 @@ export async function montarInicio({
     };
 
     const apresentacao = criarPainelApresentacao({
-        irParaModo: modo => aplicarModo(modo, { rolar: true })
+        irParaModo: modo => aplicarModo(modo, { rolar: true }),
+        aoAbrirLivre
     });
     painelInicio.append(apresentacao.elemento);
 
@@ -121,7 +124,7 @@ export async function montarInicio({
 }
 
 /** Constrói a apresentação didática da aba **Conhecer**. */
-function criarPainelApresentacao({ irParaModo }) {
+function criarPainelApresentacao({ irParaModo, aoAbrirLivre }) {
     const elemento = criar('div', 'apresentacao');
 
     // Para quem é (dois caminhos claros).
@@ -190,8 +193,14 @@ function criarPainelApresentacao({ irParaModo }) {
         escrever(
             criar('p', 'nota-passo'),
             'Tudo roda **100% no navegador**, em ambiente isolado (ideal para laboratórios) e com progresso salvo no próprio computador.'
-        )
+        ),
+        criar('div', 'acoes-passo')
     );
+    if (aoAbrirLivre) {
+        secaoRecursos.lastElementChild.append(
+            criarBotao('Testar no editor livre →', 'botao pequeno', aoAbrirLivre)
+        );
+    }
 
     const areaExemplos = criar('section', 'chamada-exemplo');
     areaExemplos.hidden = true;
@@ -252,7 +261,7 @@ async function copiarTexto(texto) {
 }
 
 /** Fluxo enxuto do aluno: enviar arquivo, colar, montar tutor.json próprio ou escolher exemplo pronto. */
-function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto }) {
+function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto, aoAbrirLivre }) {
     const carregador = criar('div', 'carregador carregador-aluno');
     const { feedback, mostrarErro } = criarFeedback(falar);
 
@@ -325,6 +334,19 @@ function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto }) {
     });
 
     carregador.append(zonaArquivo, areaColar, feedback, guiaAluno);
+    if (aoAbrirLivre) {
+        const cartaoLivre = criar('section', 'cartao-livre');
+        cartaoLivre.append(
+            criar('h3', '', 'Quer só praticar livremente?'),
+            escrever(
+                criar('p', 'nota-passo'),
+                'Abra o editor sem precisar de arquivo: escreva **JS**, **HTML** ou **CSS** com execução passo a passo, painel de variáveis, console e dicas da Capi para erros.'
+            ),
+            criar('div', 'acoes-passo')
+        );
+        cartaoLivre.lastElementChild.append(criarBotao('Abrir editor livre →', 'botao', aoAbrirLivre));
+        carregador.append(cartaoLivre);
+    }
     return carregador;
 }
 

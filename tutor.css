@@ -282,6 +282,41 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
     min-width: 0;
 }
 
+.cartao-livre {
+    display: grid;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: var(--papel-2);
+
+    h3 { font-size: 1rem; }
+}
+
+.seletor-linguagem {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+
+    button[aria-pressed="true"] {
+        border-color: var(--verde);
+        background: var(--verde-claro);
+        color: var(--verde);
+    }
+}
+
+.html-livre {
+    width: 100%;
+    margin-top: 10px;
+    padding: 10px 12px;
+    border: 2px solid var(--borda);
+    border-radius: 10px;
+    background: var(--papel);
+    color: var(--tinta);
+    font: 0.85rem/1.45 var(--mono);
+    resize: vertical;
+}
+
 @media (max-width: 520px) {
     .seletor-perfil { grid-template-columns: 1fr; }
 }

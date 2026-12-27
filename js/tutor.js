@@ -1,7 +1,7 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, montarPedidoPalco, resolverModoInicio, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, ehModoLivre, montarPaginaDoConfig, montarPedidoPalco, resolverModoInicio, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
@@ -21,12 +21,66 @@ const palco = new Palco($('#pagina'));
 const depurador = new Depurador({ editor, palco, controles: $('#depurador'), variaveis: $('#variaveis') });
 
 let embutido = false;
+let modoLivre = false;
+let linguagemLivre = 'js';
+let htmlLivre = '<h1 id="titulo">Olá!</h1>\n<p id="saida">O resultado aparece aqui.</p>\n<button id="botao">Clique aqui</button>';
 let listaAtual = null;
 let indiceExercicio = -1;
 let config;
 let pagina;
 let chave;
 let progresso = { feitas: [], codigos: {}, atual: null };
+
+const CSS_BASE_LIVRE = 'body{margin:0;padding:18px;font:16px/1.5 system-ui,sans-serif;color:#18302b}button{padding:8px 14px;border:0;border-radius:8px;background:#14784a;color:#fff;font:inherit;cursor:pointer}';
+const EXEMPLO_LIVRE = {
+    js: [
+        'let cliques = 0;',
+        'const saida = document.querySelector(\'#saida\');',
+        'const botao = document.querySelector(\'#botao\');',
+        '',
+        'function mostrarContagem() {',
+        '    cliques = cliques + 1;',
+        '    saida.textContent = `Você clicou ${cliques} vez(es).`;',
+        '    console.log(\'cliques:\', cliques);',
+        '}',
+        '',
+        'botao.addEventListener(\'click\', mostrarContagem);',
+        'console.log(\'Pronto! Clique no botão ao lado.\');'
+    ].join('\n'),
+    html: [
+        '<main style="font-family: system-ui, sans-serif; padding: 18px;">',
+        '    <h1>Minha página HTML</h1>',
+        '    <p>Edite este código e veja o resultado mudar na hora.</p>',
+        '    <ul>',
+        '        <li>Item 1</li>',
+        '        <li>Item 2</li>',
+        '    </ul>',
+        '</main>'
+    ].join('\n'),
+    css: [
+        'body {',
+        '    margin: 0;',
+        '    padding: 20px;',
+        '    font-family: system-ui, sans-serif;',
+        '    background: #f1f5f3;',
+        '    color: #18302b;',
+        '}',
+        '',
+        '#titulo {',
+        '    color: #14784a;',
+        '}',
+        '',
+        '#botao {',
+        '    padding: 10px 16px;',
+        '    border: 0;',
+        '    border-radius: 10px;',
+        '    background: #14784a;',
+        '    color: #ffffff;',
+        '    font: inherit;',
+        '    cursor: pointer;',
+        '}'
+    ].join('\n')
+};
 
 // Estado da etapa aberta.
 let indice = -1;
@@ -41,7 +95,7 @@ let relogioPreview;
 let ultimaAjuda = '';
 
 const ARQUIVO_POR_LINGUAGEM = { js: 'script.js', html: 'index.html', css: 'style.css' };
-const linguagemAtual = () => config?.linguagem ?? 'js';
+const linguagemAtual = () => (modoLivre ? linguagemLivre : (config?.linguagem ?? 'js'));
 
 iniciar();
 
@@ -71,7 +125,8 @@ async function iniciar() {
     }
 
     if (!origem) {
-        await mostrarInicio();
+        if (ehModoLivre(location.search)) abrirModoLivre('js');
+        else await mostrarInicio();
         return;
     }
 
@@ -113,6 +168,7 @@ async function iniciar() {
 }
 
 async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInline = false, conferir = false }) {
+    modoLivre = false;
     listaAtual = { config: novaLista, idOrigem, base, exigirHtmlInline };
     indiceExercicio = -1;
     config = undefined;
@@ -230,6 +286,7 @@ async function abrirExercicioDaLista(i) {
 }
 
 async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCustomizada = '', conferir = false }) {
+    modoLivre = false;
     config = novoConfig;
     pagina = novaPagina;
     document.title = `${config.titulo} | Tutor JS`;
@@ -440,14 +497,12 @@ async function mostrarInicio() {
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
     indice = -1;
+    modoLivre = false;
     listaAtual = null;
     indiceExercicio = -1;
     config = undefined;
     pagina = undefined;
-    document.title = 'Tutor JS · Para professores';
-    $('#nome-exercicio').textContent = 'Tutor JS · Para professores';
-    $('#titulo').textContent = 'Transforme seu exercício em tutorial';
-    $('#contagem').textContent = 'Guia rápido em 4 passos';
+    document.body.classList.remove('sem-depurador');
     $('#trilha').replaceChildren();
     $('#acoes').replaceChildren();
     $('#conteudo').replaceChildren();
@@ -485,6 +540,7 @@ async function mostrarInicio() {
         abrirDeTexto,
         buscarTexto,
         modoInicial,
+        aoAbrirLivre: () => abrirModoLivre('js'),
         aoTrocarModo(modo) {
             const cabecalho = CABECALHOS[modo] ?? CABECALHOS.inicio;
             document.title = cabecalho.tituloPagina;
@@ -496,6 +552,198 @@ async function mostrarInicio() {
             } catch {
                 // Em contextos restritos, apenas troca a aba visualmente.
             }
+        }
+    });
+}
+
+/* ---------- Editor livre (laboratório) ---------- */
+
+function paginaLivre() {
+    return {
+        html: htmlLivre,
+        css: linguagemLivre === 'css' ? '' : CSS_BASE_LIVRE,
+        base: ''
+    };
+}
+
+function lerRascunhoLivre(ling) {
+    try {
+        const salvo = localStorage.getItem(`tutor:livre:${ling}`);
+        return salvo !== null ? salvo : EXEMPLO_LIVRE[ling];
+    } catch {
+        return EXEMPLO_LIVRE[ling];
+    }
+}
+
+function salvarRascunhoLivre(ling, texto) {
+    try {
+        localStorage.setItem(`tutor:livre:${ling}`, texto);
+    } catch {
+        // Sem armazenamento, funciona sem salvar entre recargas.
+    }
+}
+
+function abrirModoLivre(lingInicial = 'js') {
+    clearTimeout(relogioAjuda);
+    clearTimeout(relogioPreview);
+    blocos.forEach(bloco => bloco.parar?.());
+    blocos = [];
+    document.querySelectorAll('.confete').forEach(papel => papel.remove());
+    indice = -1;
+    listaAtual = null;
+    indiceExercicio = -1;
+    config = undefined;
+    pagina = undefined;
+    modoLivre = true;
+    linguagemLivre = ['js', 'html', 'css'].includes(lingInicial) ? lingInicial : 'js';
+
+    try {
+        history.replaceState(null, '', `${location.pathname}?livre`);
+    } catch {
+        // Em contextos restritos, apenas troca a tela.
+    }
+
+    document.title = 'Editor livre | Tutor JS';
+    $('#nome-exercicio').textContent = 'Editor livre';
+    $('#titulo').textContent = 'Laboratório de código';
+    $('#contagem').textContent = 'JS · HTML · CSS';
+    $('#lista').hidden = true;
+    $('#voltar-lista').hidden = true;
+    $('#trilha').replaceChildren();
+    $('#conteudo').replaceChildren();
+    $('#acoes').replaceChildren();
+    $('#estado-pagina').textContent = '';
+    limparConsole();
+    depurador.limpar();
+    document.body.classList.remove('sem-codigo', 'sem-tutorial');
+
+    const seletor = criar('div', 'seletor-linguagem');
+    seletor.setAttribute('role', 'group');
+    seletor.setAttribute('aria-label', 'Escolha a linguagem do editor livre');
+    const botoesLing = [
+        ['js', 'JavaScript'],
+        ['html', 'HTML'],
+        ['css', 'CSS']
+    ].map(([ling, nome]) => {
+        const botao = criarBotao(nome, 'botao pequeno', () => trocarLinguagemLivre(ling));
+        return { ling, botao };
+    });
+    seletor.append(...botoesLing.map(item => item.botao));
+
+    const blocoHtml = criar('details', 'bloco bloco-info');
+    blocoHtml.append(criar('summary', '', 'HTML da página (opcional)'));
+    const campoHtml = criar('textarea', 'html-livre');
+    campoHtml.rows = 5;
+    campoHtml.value = htmlLivre;
+    campoHtml.setAttribute('aria-label', 'HTML base da página no editor livre');
+    campoHtml.addEventListener('input', () => {
+        htmlLivre = campoHtml.value;
+        clearTimeout(relogioPreview);
+        relogioPreview = setTimeout(() => {
+            if (modoLivre && linguagemLivre !== 'html') {
+                palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
+            }
+        }, 300);
+    });
+    blocoHtml.append(campoHtml);
+
+    const blocoDicas = criar('details', 'bloco bloco-info');
+    blocoDicas.append(
+        criar('summary', '', 'Dicas de depuração'),
+        escrever(
+            criar('p'),
+            'Em **JavaScript**, clique no número da linha (ou aperte **F9**) para marcar um ponto de parada. Use **Passo a passo** para acompanhar cada linha e o painel **Variáveis** — e `console.log()` aparece no **Console** abaixo da página.'
+        )
+    );
+
+    const trocarLinguagemLivre = (ling, { salvarAtual = true } = {}) => {
+        if (salvarAtual) salvarRascunhoLivre(linguagemLivre, editor.codigo);
+        linguagemLivre = ling;
+        botoesLing.forEach(({ ling: itemLing, botao }) => {
+            botao.setAttribute('aria-pressed', String(itemLing === ling));
+        });
+        document.body.classList.toggle('sem-depurador', ling !== 'js');
+        editor.definirLinguagem(ling);
+        $('#area-codigo .barra h2').textContent = ARQUIVO_POR_LINGUAGEM[ling] ?? 'script.js';
+        blocoHtml.hidden = ling === 'html';
+        editor.codigo = lerRascunhoLivre(ling);
+        limparConsole();
+        depurador.limpar();
+        $('#estado-pagina').textContent = '';
+        palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, ling));
+    };
+
+    $('#conteudo').append(seletor, blocoHtml, blocoDicas);
+    $('#acoes').append(
+        criarBotao('Carregar exemplo', 'botao', () => {
+            editor.codigo = EXEMPLO_LIVRE[linguagemLivre];
+            salvarRascunhoLivre(linguagemLivre, editor.codigo);
+            if (linguagemLivre !== 'js') {
+                palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
+            }
+        }),
+        criarBotao('Limpar', 'botao discreto', () => {
+            editor.codigo = '';
+            salvarRascunhoLivre(linguagemLivre, '');
+            limparConsole();
+            depurador.limpar();
+        }),
+        criarBotao('Início', 'botao discreto', () => {
+            try {
+                history.replaceState(null, '', location.pathname);
+            } catch {
+                // Ignora em contextos restritos.
+            }
+            mostrarInicio();
+        })
+    );
+
+    trocarLinguagemLivre(linguagemLivre, { salvarAtual: false });
+    falar('Aqui você pode testar qualquer código! Clique em **Executar** ou **Passo a passo** para acompanhar as variáveis e receber dicas se der erro.');
+}
+
+function executarLivre({ passoAPasso = false } = {}) {
+    clearTimeout(relogioPreview);
+    limparConsole();
+    const ling = linguagemLivre;
+    if (!editor.codigo.trim()) {
+        falar('O editor está vazio. Escreva um código ou clique em **Carregar exemplo** para testar.', 'pensando');
+        return;
+    }
+    if (ling !== 'js') {
+        palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, ling));
+        $('#estado-pagina').textContent = 'Página atualizada.';
+        falar('Página atualizada! Você também pode editar ao vivo enquanto digita.', 'feliz');
+        return;
+    }
+
+    let teveErro = false;
+    let avisouSucesso = false;
+    $('#estado-pagina').textContent = passoAPasso ? 'Passo a passo ativo.' : 'Executando...';
+    depurador.comecar({ passoAPasso });
+    palco.rodar({
+        ...montarPedidoPalco(paginaLivre(), editor.codigo, 'js'),
+        gravar: true
+    }, {
+        aoPassar(lote) {
+            depurador.receber(lote);
+            if (!teveErro && !avisouSucesso) {
+                avisouSucesso = true;
+                $('#estado-pagina').textContent = 'Agora interaja com a página ao lado.';
+                falar(
+                    passoAPasso
+                        ? 'Use **Próximo passo** e **Voltar** para acompanhar cada linha e ver as variáveis mudando.'
+                        : 'Rodou sem erros! Veja as variáveis, o console ou interaja com a página ao lado.',
+                    'feliz'
+                );
+            }
+        },
+        aoLogar: mostrarNoConsole,
+        aoErrar(erro) {
+            teveErro = true;
+            $('#estado-pagina').textContent = 'Ops, aconteceu um erro.';
+            falar(explicarErro(erro), 'pensando');
+            if (erro.linha) editor.acender([erro.linha]);
         }
     });
 }
@@ -595,6 +843,17 @@ function marcarNoCodigo() {
 }
 
 function codigoMudou(codigo) {
+    if (modoLivre) {
+        salvarRascunhoLivre(linguagemLivre, codigo);
+        depurador.sair();
+        clearTimeout(relogioPreview);
+        if (linguagemLivre !== 'js') {
+            relogioPreview = setTimeout(() => {
+                if (modoLivre) palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
+            }, 300);
+        }
+        return;
+    }
     if (indice < 0) return;
     const etapa = config.etapas[indice];
     const ling = linguagemAtual();
@@ -622,6 +881,10 @@ function codigoMudou(codigo) {
 }
 
 async function executar() {
+    if (modoLivre) {
+        executarLivre({ passoAPasso: false });
+        return;
+    }
     if (executando || indice < 0) return;
     const etapa = config.etapas[indice];
     if (!etapa.objetivos?.length) return;
@@ -687,6 +950,10 @@ async function executar() {
 
 /** Roda sem testar, parando para o aluno olhar cada linha. */
 function executarPassoAPasso() {
+    if (modoLivre) {
+        executarLivre({ passoAPasso: true });
+        return;
+    }
     if (executando || indice < 0) return;
     clearTimeout(relogioAjuda);
     $('#estado-pagina').textContent = '';

@@ -296,3 +296,14 @@ export function resolverModoInicio(search = '') {
     if (parametros.has('aluno') || parametros.get('modo') === 'aluno') return 'aluno';
     return 'inicio';
 }
+
+/**
+ * Indica se a URL inicial pede o **Editor livre** (`?livre`, `?editor` ou `?modo=livre`).
+ *
+ * @param {string} [search=''] Query string (ex.: `location.search`).
+ * @returns {boolean}
+ */
+export function ehModoLivre(search = '') {
+    const parametros = new URLSearchParams(search);
+    return parametros.has('livre') || parametros.has('editor') || parametros.get('modo') === 'livre';
+}

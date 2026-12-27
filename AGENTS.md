@@ -39,6 +39,7 @@ Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`
 | Query string | Comportamento |
 |---|---|
 | *(nenhuma, `?aluno` ou `?professor`)* | Abre a tela inicial (`mostrarInicio()` / `js/inicio.js`) com as abas **Conhecer** (padrão), **Sou aluno** (`?aluno`/`?modo=aluno`) e **Sou professor** (`?professor`/`?modo=professor`). |
+| `?livre` *(ou `?editor` / `?modo=livre`)* | Abre o **Editor livre** (laboratório JS/HTML/CSS sem `tutor.json`, com passo a passo, variáveis, console e dicas da Capi para erros). |
 | `?json=<url>` ou `?url=<url>` | Normaliza URL (`http:`/`https:` apenas; `github.com/<owner>/<repo>/blob/<ref>/<path>` → `raw.githubusercontent.com/...`), busca JSON, valida e abre. |
 | `?exercicio=<pasta\|url>` | Se URL `http(s)`, garante barra final e busca `<url>/tutor.json`. Se caminho relativo, valida `/^[\w.-]+(\/[\w.-]+)*$/` sem `..` e resolve relativo à raiz do `tutor-js` (não `../`). |
 | `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`. |

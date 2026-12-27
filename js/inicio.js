@@ -113,7 +113,14 @@ export async function montarInicio({
         aplicarModo(modos[proximo].chave, { focar: true });
     });
 
-    conteudo.append(seletor, painelInicio, painelAluno, painelProfessor);
+    const rodape = criar('footer', 'rodape-projeto');
+    const linkGithub = criar('a', '', 'GitHub');
+    linkGithub.href = 'https://github.com/werlang/capi-js';
+    linkGithub.target = '_blank';
+    linkGithub.rel = 'noopener';
+    rodape.append('CapiJs · Licença MIT · ', linkGithub);
+
+    conteudo.append(seletor, painelInicio, painelAluno, painelProfessor, rodape);
     aplicarModo(modoInicial);
 
     const catalogo = await buscarCatalogo();

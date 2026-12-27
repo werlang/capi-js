@@ -718,6 +718,23 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 
 .exemplos-prontos { display: grid; gap: 10px; }
 
+.rodape-projeto {
+    margin-top: 8px;
+    padding-top: 14px;
+    border-top: 1px solid var(--borda);
+    color: var(--tinta-fraca);
+    font-size: 0.85rem;
+    text-align: center;
+
+    a {
+        color: var(--verde);
+        font-weight: 650;
+        text-decoration: none;
+
+        &:hover { text-decoration: underline; }
+    }
+}
+
 #trilha {
     display: flex;
     grid-column: 1 / -1;

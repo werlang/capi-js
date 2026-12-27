@@ -139,3 +139,7 @@ O arquivo `.nojekyll` já está incluído na raiz para que o GitHub Pages sirva 
 ```bash
 docker run --rm -v "$PWD:/app" -w /app node:24-alpine node --test testes/*.test.js
 ```
+
+## Licença
+
+Distribuído sob a licença MIT. Veja [`LICENSE`](LICENSE) para mais detalhes.

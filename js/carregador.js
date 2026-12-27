@@ -239,7 +239,7 @@ export function extrairPrompt(markdown) {
  * Monta os endereços prontos para compartilhar um `tutor.json` hospedado com a turma.
  *
  * @param {string} urlJson URL pública do `tutor.json` (aceita links `github.com/.../blob/...`).
- * @param {string} [baseApp='https://exemplo.local/'] URL da página do Tutor JS.
+ * @param {string} [baseApp='https://exemplo.local/'] URL da página do CapiJs.
  * @returns {{ urlNormalizada: string, linkAluno: string, linkConferir: string, codigoIframe: string }}
  */
 export function montarLinksCompartilhamento(urlJson, baseApp = 'https://exemplo.local/') {
@@ -263,7 +263,7 @@ export function montarLinksCompartilhamento(urlJson, baseApp = 'https://exemplo.
         '  width="100%"',
         '  height="720"',
         '  style="border: 0; border-radius: 12px;"',
-        '  title="Tutor JS"',
+        '  title="CapiJs"',
         '  loading="lazy">',
         '</iframe>'
     ].join('\n');

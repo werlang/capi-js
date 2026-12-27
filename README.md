@@ -1,6 +1,6 @@
-# Tutor JS
+# CapiJs
 
-O **Tutor JS** transforma um exercício de **JavaScript, HTML ou CSS** em um tutorial guiado no navegador. O aluno constrói a solução em etapas curtas, com explicações, quizzes, animações, feedback automático, prévia ao vivo (em HTML/CSS), console integrado, painel de variáveis, pontos de parada e execução passo a passo (em JS).
+O **CapiJs** transforma um exercício de **JavaScript, HTML ou CSS** em um tutorial guiado no navegador. O aluno constrói a solução em etapas curtas, com explicações, quizzes, animações, feedback automático, prévia ao vivo (em HTML/CSS), console integrado, painel de variáveis, pontos de parada e execução passo a passo (em JS).
 
 O sistema é 100% estático (HTML, CSS e JavaScript puro). Ele não precisa de servidor, banco de dados ou instalação no computador do laboratório — funciona direto no **GitHub Pages**.
 
@@ -23,7 +23,7 @@ Quando o aluno abre o tutorial:
 
 ## Como gerar um `tutor.json`
 
-A própria página inicial do Tutor JS é dividida em três abas: **Conhecer** (apresentação didática do projeto), **Sou aluno** (`?aluno`: interface limpa para abrir exercícios/listas, exemplos prontos e guia para gerar o próprio `tutor.json` a partir de um exercício publicado pelo professor) e **Sou professor** (`?professor`: assistente guiado em 4 passos, botão para copiar o prompt, conferência direta por arquivo, montador de listas e gerador de link/`iframe` para a turma). O fluxo completo é:
+A própria página inicial do CapiJs é dividida em três abas: **Conhecer** (apresentação didática do projeto), **Sou aluno** (`?aluno`: interface limpa para abrir exercícios/listas, exemplos prontos e guia para gerar o próprio `tutor.json` a partir de um exercício publicado pelo professor) e **Sou professor** (`?professor`: assistente guiado em 4 passos, botão para copiar o prompt, conferência direta por arquivo, montador de listas e gerador de link/`iframe` para a turma). O fluxo completo é:
 
 1. Clique em **Copiar prompt para o agente** na página inicial (ou abra [`PROMPT.md`](PROMPT.md) e copie tudo abaixo da linha horizontal).
 2. Cole em um agente de IA (ChatGPT, Claude, Gemini, Copilot etc.).
@@ -40,7 +40,7 @@ A própria página inicial do Tutor JS é dividida em três abas: **Conhecer** (
 
 ## Como abrir um tutorial ou lista de exercícios na página
 
-Na tela inicial do Tutor JS há quatro maneiras (todas funcionam tanto com um `tutor.json` único quanto com uma **lista de exercícios** `tipo: "lista"`):
+Na tela inicial do CapiJs há quatro maneiras (todas funcionam tanto com um `tutor.json` único quanto com uma **lista de exercícios** `tipo: "lista"`):
 
 > **Dica para professores (sem GitHub):** no *Passo 4* da página inicial há um **Montar lista com vários arquivos tutor.json**. Adicione os arquivos da aula, defina o título, confira todas as soluções e baixe um único arquivo `.json` para anexar no Moodle ou Google Classroom.
 
@@ -55,7 +55,7 @@ Se o navegador bloquear a leitura automática, o campo **Colar JSON manualmente*
 Hospede o `tutor.json` em qualquer endereço público com CORS liberado (por exemplo, um repositório no GitHub ou GitHub Pages) e passe a URL na query string:
 
 ```text
-https://SEU-USUARIO.github.io/tutor-js/?json=https://SEU-USUARIO.github.io/meu-repo/exercicios/placar/tutor.json
+https://SEU-USUARIO.github.io/capi-js/?json=https://SEU-USUARIO.github.io/meu-repo/exercicios/placar/tutor.json
 ```
 
 Links de arquivo do GitHub (`https://github.com/.../blob/.../tutor.json`) são convertidos automaticamente para `raw.githubusercontent.com`.
@@ -73,11 +73,11 @@ Use `?json=<url-do-json>&embed=1`. O parâmetro `embed=1` ativa o modo embutido 
 
 ```html
 <iframe
-  src="https://SEU-USUARIO.github.io/tutor-js/?json=https://URL-DO-SEU-TUTOR-JSON&embed=1"
+  src="https://SEU-USUARIO.github.io/capi-js/?json=https://URL-DO-SEU-TUTOR-JSON&embed=1"
   width="100%"
   height="720"
   style="border: 0; border-radius: 12px;"
-  title="Tutor JS"
+  title="CapiJs"
   loading="lazy">
 </iframe>
 ```
@@ -132,7 +132,7 @@ O arquivo `.nojekyll` já está incluído na raiz para que o GitHub Pages sirva 
 - `fetch`, PHP e banco de dados não rodam no ambiente isolado.
 - `alert`, `confirm` e `prompt` funcionam (simulados no teste automático com `entradas`/`responder`/`verifica: "alerta"` e nativos na interação livre, com limite de chamadas).
 - `localStorage` dentro do exercício começa vazio a cada execução.
-- As soluções ficam no `tutor.json` — use o Tutor JS para aprender e praticar, não para provas formais.
+- As soluções ficam no `tutor.json` — use o CapiJs para aprender e praticar, não para provas formais.
 
 ## Testes (via Docker)
 

@@ -36,7 +36,7 @@ function carregarCodeMirror() {
 }
 
 /**
- * Cria uma instância do CodeMirror 6 configurada com o tema do Tutor JS,
+ * Cria uma instância do CodeMirror 6 configurada com o tema do CapiJs,
  * suporte a JS/HTML/CSS, autocomplete, pontos de parada e linha acesa no passo a passo.
  */
 export async function criarEditorCodeMirror(lugar, {

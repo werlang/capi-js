@@ -1,6 +1,6 @@
 # Formato do `tutor.json`
 
-O Tutor JS aceita o `tutor.json` de duas formas:
+O CapiJs aceita o `tutor.json` de duas formas:
 
 - **Autônomo (recomendado):** com o HTML em `"html"` e o CSS em `"css"`. Funciona por **upload**, **área de transferência**, **URL externa (`?json=`)** e **iframe**.
 - **Em pasta:** ao lado do `index.html` (usa `"pagina"`, padrão `index.html`). Funciona com `?exercicio=`.
@@ -169,4 +169,4 @@ Para entregar vários exercícios em um único arquivo `.json` (sem precisar de 
 | `descricao` | não | Texto exibido pelo tutor na tela inicial da lista. |
 | `exercicios` | sim | Array não vazio de objetos `tutor.json` completos (com `"html"` embutido; não aceita lista dentro de lista). |
 
-O professor pode montar esse arquivo direto na tela inicial do Tutor JS (*Passo 4 → Montar lista com vários arquivos tutor.json*). O aluno envia o arquivo único (ou abre via `?json=<url-da-lista>`) e acompanha o progresso de toda a lista no navegador.
+O professor pode montar esse arquivo direto na tela inicial do CapiJs (*Passo 4 → Montar lista com vários arquivos tutor.json*). O aluno envia o arquivo único (ou abre via `?json=<url-da-lista>`) e acompanha o progresso de toda a lista no navegador.

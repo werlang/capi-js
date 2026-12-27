@@ -1,10 +1,10 @@
-# Prompt: Gerar `tutor.json` para o Tutor JS
+# Prompt: Gerar `tutor.json` para o CapiJs
 
 Copie tudo abaixo da linha horizontal e cole no seu agente de IA junto com o exercício (PDF, link, texto ou pasta).
 
 ---
 
-Transforme o exercício informado pelo professor em um tutorial guiado **autônomo** para o **Tutor JS**. A entrega principal é um arquivo JSON válido (`tutor.json`) com o HTML e o CSS embutidos nos campos `"html"` e `"css"`, pronto para funcionar por **upload**, **área de transferência**, **URL externa (`?json=`)** e **`iframe`**.
+Transforme o exercício informado pelo professor em um tutorial guiado **autônomo** para o **CapiJs**. A entrega principal é um arquivo JSON válido (`tutor.json`) com o HTML e o CSS embutidos nos campos `"html"` e `"css"`, pronto para funcionar por **upload**, **área de transferência**, **URL externa (`?json=`)** e **`iframe`**.
 
 O professor pode acrescentar, em texto livre: turma, tempo de aula, o que os alunos já sabem, foco e número de etapas. O que ele disser vale mais do que os padrões deste prompt.
 

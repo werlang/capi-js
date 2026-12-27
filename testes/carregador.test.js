@@ -30,7 +30,7 @@ test('normalizarUrl mantém http/https e rejeita protocolos perigosos', function
 });
 
 test('resolverOrigemUrl trata ?json, ?url, ?exercicio e query vazia', function() {
-    const baseApp = 'https://prof.github.io/tutor-js/';
+    const baseApp = 'https://prof.github.io/capi-js/';
 
     assert.equal(resolverOrigemUrl('', baseApp), null);
 
@@ -44,8 +44,8 @@ test('resolverOrigemUrl trata ?json, ?url, ?exercicio e query vazia', function()
 
     const local = resolverOrigemUrl('?exercicio=exemplos/placar', baseApp);
     assert.equal(local.modo, 'exercicio');
-    assert.equal(local.urlJson, 'https://prof.github.io/tutor-js/exemplos/placar/tutor.json');
-    assert.equal(local.base, 'https://prof.github.io/tutor-js/exemplos/placar/');
+    assert.equal(local.urlJson, 'https://prof.github.io/capi-js/exemplos/placar/tutor.json');
+    assert.equal(local.base, 'https://prof.github.io/capi-js/exemplos/placar/');
 
     const remoto = resolverOrigemUrl('?exercicio=https://exemplo.edu.br/pw1/clique', baseApp);
     assert.equal(remoto.urlJson, 'https://exemplo.edu.br/pw1/clique/tutor.json');
@@ -95,16 +95,16 @@ test('extrairPrompt devolve apenas o texto abaixo do primeiro separador ---', fu
 test('montarLinksCompartilhamento gera links de aluno, conferência e iframe', function() {
     const links = montarLinksCompartilhamento(
         'https://github.com/ifsul/pw1/blob/main/01/tutor.json',
-        'https://prof.github.io/tutor-js/?exercicio=exemplos/placar#topo'
+        'https://prof.github.io/capi-js/?exercicio=exemplos/placar#topo'
     );
     assert.equal(links.urlNormalizada, 'https://raw.githubusercontent.com/ifsul/pw1/main/01/tutor.json');
     assert.equal(
         links.linkAluno,
-        'https://prof.github.io/tutor-js/?json=https%3A%2F%2Fraw.githubusercontent.com%2Fifsul%2Fpw1%2Fmain%2F01%2Ftutor.json'
+        'https://prof.github.io/capi-js/?json=https%3A%2F%2Fraw.githubusercontent.com%2Fifsul%2Fpw1%2Fmain%2F01%2Ftutor.json'
     );
     assert.equal(links.linkConferir, `${links.linkAluno}&conferir`);
     assert.match(links.codigoIframe, /^<iframe[\s\S]*embed=1"[\s\S]*<\/iframe>$/);
-    assert.throws(() => montarLinksCompartilhamento('javascript:alert(1)', 'https://prof.github.io/tutor-js/'), /Protocolo/);
+    assert.throws(() => montarLinksCompartilhamento('javascript:alert(1)', 'https://prof.github.io/capi-js/'), /Protocolo/);
 });
 
 test('slugArquivo, chaveProgressoLista e montarListaJson funcionam corretamente', function() {

@@ -218,7 +218,7 @@ function mostrarListaExercicios() {
     });
     const concluidos = estados.filter(item => item.concluido).length;
 
-    document.title = `${lista.titulo} | Tutor JS`;
+    document.title = `${lista.titulo} | CapiJs`;
     $('#nome-exercicio').textContent = 'Lista de exercícios';
     $('#titulo').textContent = lista.titulo;
     $('#contagem').textContent = `${concluidos} de ${total} ${total === 1 ? 'exercício concluído' : 'exercícios concluídos'}`;
@@ -289,7 +289,7 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCusto
     modoLivre = false;
     config = novoConfig;
     pagina = novaPagina;
-    document.title = `${config.titulo} | Tutor JS`;
+    document.title = `${config.titulo} | CapiJs`;
     $('#nome-exercicio').textContent = config.titulo;
     $('#nome-tutor').textContent = config.tutor?.nome ?? 'Capi';
     document.body.classList.remove('sem-tutorial');
@@ -521,22 +521,22 @@ async function mostrarInicio() {
     const modoInicial = resolverModoInicio(location.search);
     const CABECALHOS = {
         inicio: {
-            tituloPagina: 'Tutor JS',
-            nome: 'Tutor JS',
+            tituloPagina: 'CapiJs',
+            nome: 'CapiJs',
             titulo: 'Aprenda código um passo de cada vez',
             contagem: 'Tutoriais guiados de JS, HTML e CSS no navegador',
             url: location.pathname
         },
         aluno: {
-            tituloPagina: 'Tutor JS · Aluno',
-            nome: 'Tutor JS · Aluno',
+            tituloPagina: 'CapiJs · Aluno',
+            nome: 'CapiJs · Aluno',
             titulo: 'Abrir um exercício',
             contagem: 'Pratique JS, HTML e CSS passo a passo',
             url: `${location.pathname}?aluno`
         },
         professor: {
-            tituloPagina: 'Tutor JS · Professor',
-            nome: 'Tutor JS · Professor',
+            tituloPagina: 'CapiJs · Professor',
+            nome: 'CapiJs · Professor',
             titulo: 'Crie e compartilhe tutoriais',
             contagem: 'Assistente em 4 passos e montador de listas',
             url: `${location.pathname}?professor`
@@ -611,7 +611,7 @@ function abrirModoLivre(lingInicial = 'js') {
         // Em contextos restritos, apenas troca a tela.
     }
 
-    document.title = 'Editor livre | Tutor JS';
+    document.title = 'Editor livre | CapiJs';
     $('#nome-exercicio').textContent = 'Editor livre';
     $('#titulo').textContent = 'Laboratório de código';
     $('#contagem').textContent = 'JS · HTML · CSS';

@@ -5,7 +5,7 @@ import { ehLista, validarEntrada } from './regras.js';
 const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelector e textContent; o foco hoje é eventos e if. Quero etapas curtas e incrementais, separando explicação de prática. Segue o exercício:';
 
 /**
- * Monta a tela inicial do Tutor JS com três abas claras:
+ * Monta a tela inicial do CapiJs com três abas claras:
  * - **Conhecer**: apresentação didática do projeto no tom da Capi (o que é, para quem é e como funciona).
  * - **Sou aluno**: interface limpa para abrir um exercício/lista `.json` ou testar um exemplo pronto.
  * - **Sou professor**: assistente guiado em 4 passos (preparar, gerar com IA, conferir soluções e montar/compartilhar listas).
@@ -31,7 +31,7 @@ export async function montarInicio({
 }) {
     const seletor = criar('div', 'seletor-perfil');
     seletor.setAttribute('role', 'tablist');
-    seletor.setAttribute('aria-label', 'Escolha como explorar o Tutor JS');
+    seletor.setAttribute('aria-label', 'Escolha como explorar o CapiJs');
 
     const criarAba = (id, painelId, titulo, subtitulo) => {
         const botao = criar('button', 'aba-perfil');
@@ -43,7 +43,7 @@ export async function montarInicio({
         return botao;
     };
 
-    const abaInicio = criarAba('aba-inicio', 'painel-inicio', 'Conhecer', 'O que é o Tutor JS');
+    const abaInicio = criarAba('aba-inicio', 'painel-inicio', 'Conhecer', 'O que é o CapiJs');
     const abaAluno = criarAba('aba-aluno', 'painel-aluno', 'Sou aluno', 'Abrir exercício ou lista');
     const abaProfessor = criarAba('aba-professor', 'painel-professor', 'Sou professor', 'Criar com IA e listas');
     seletor.append(abaInicio, abaAluno, abaProfessor);
@@ -89,7 +89,7 @@ export async function montarInicio({
         } else if (alvo.chave === 'aluno') {
             falar('Oi! Envie o arquivo do exercício (ou da lista) aqui embaixo para começar — ou experimente um exemplo pronto.');
         } else {
-            falar('Oi! Eu sou a Capi. O Tutor JS transforma exercícios de programação em aulas guiadas passo a passo, direto no navegador — sem instalar nada e sem criar conta.');
+            falar('Oi! Eu sou a Capi. O CapiJs transforma exercícios de programação em aulas guiadas passo a passo, direto no navegador — sem instalar nada e sem criar conta.');
         }
         if (focar) alvo.aba.focus();
         if (rolar) document.querySelector('#rolagem')?.scrollTo({ top: 0, behavior: 'smooth' });
@@ -188,7 +188,7 @@ function criarPainelApresentacao({ irParaModo, aoAbrirLivre }) {
         'Sem instalar · sem login'
     ].forEach(label => chips.append(criar('span', 'chip', label)));
     secaoRecursos.append(
-        criar('h2', '', 'O que cabe no Tutor JS'),
+        criar('h2', '', 'O que cabe no CapiJs'),
         chips,
         escrever(
             criar('p', 'nota-passo'),
@@ -433,7 +433,7 @@ function criarGuiaAlunoJson({ falar, buscarTexto, aoAbrirCampoColar }) {
         criarItem(
             1,
             'Copie o prompt pronto',
-            escrever(criar('p', 'nota-passo'), 'Ele ensina a IA a montar um exercício passo a passo no formato do Tutor JS.'),
+            escrever(criar('p', 'nota-passo'), 'Ele ensina a IA a montar um exercício passo a passo no formato do CapiJs.'),
             acoesPrompt,
             retorno,
             detalhesPrompt

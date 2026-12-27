@@ -544,6 +544,7 @@ async function mostrarInicio() {
     };
     await montarInicio({
         conteudo: $('#conteudo'),
+        acoes: $('#acoes'),
         falar,
         abrirDeTexto,
         buscarTexto,

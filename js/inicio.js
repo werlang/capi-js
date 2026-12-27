@@ -22,6 +22,7 @@ const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelec
  */
 export async function montarInicio({
     conteudo,
+    acoes,
     falar,
     abrirDeTexto,
     buscarTexto,
@@ -115,7 +116,8 @@ export async function montarInicio({
 
     const rodape = criarRodape();
 
-    conteudo.append(seletor, painelInicio, painelAluno, painelProfessor, rodape);
+    conteudo.append(seletor, painelInicio, painelAluno, painelProfessor);
+    (acoes ?? conteudo).append(rodape);
     aplicarModo(modoInicial);
 
     const catalogo = await buscarCatalogo();

@@ -220,6 +220,7 @@ export async function criarEditorCodeMirror(lugar, {
             closeBrackets(),
             autocompletion(),
             highlightActiveLine(),
+            EditorView.lineWrapping,
             syntaxHighlighting(coresTutor),
             temaTutor,
             compartimentoLinguagem.of(extensaoLinguagem(linguagem)),

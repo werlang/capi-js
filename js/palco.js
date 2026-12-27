@@ -14,6 +14,12 @@ export function montarDocumento({ html = '', base, css = '', programa = corredor
         enderecoBase.href = base;
         pagina.head.prepend(enderecoBase);
     }
+    if (!pagina.querySelector('meta[name="viewport"]')) {
+        const viewport = pagina.createElement('meta');
+        viewport.name = 'viewport';
+        viewport.content = 'width=device-width, initial-scale=1.0';
+        pagina.head.prepend(viewport);
+    }
     if (css) {
         const estilo = pagina.createElement('style');
         estilo.textContent = css.replaceAll('</', '<\\/');

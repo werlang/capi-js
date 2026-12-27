@@ -69,7 +69,7 @@ A tela inicial lista os exemplos já incluídos em `catalogo.json` (como o **Pla
 
 ## Como incorporar no Moodle (ou outro site) com `iframe`
 
-Use `?json=<url-do-json>&embed=1`. O parâmetro `embed=1` esconde o botão **Trocar JSON** para deixar o aluno focado apenas no exercício:
+Use `?json=<url-do-json>&embed=1`. O parâmetro `embed=1` ativa o modo embutido para deixar o aluno focado apenas no exercício:
 
 ```html
 <iframe

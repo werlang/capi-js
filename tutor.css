@@ -89,7 +89,6 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 .topo-botoes { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 
 .sem-tutorial #lista { display: none; }
-.embutido #voltar-inicio { display: none; }
 
 /* ---------- Tela inicial: guia do professor e carregador ---------- */
 

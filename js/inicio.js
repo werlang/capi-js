@@ -267,7 +267,7 @@ function criarPasso4({ falar, abrirDeTexto }) {
     const opcoes = criarListaTexto([
         '**Arquivo único da lista (sem GitHub):** junte vários `tutor.json` em um único arquivo `.json` e anexe no Moodle ou Google Classroom para os alunos abrirem no Passo 3.',
         '**Link direto (`?json=`):** hospede o `tutor.json` (ou a lista) no GitHub / GitHub Pages e passe a URL no endereço. Links `github.com/.../blob/...` são convertidos automaticamente.',
-        '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para esconder o botão **Trocar JSON**.'
+        '**Moodle ou AVA (`iframe`):** acrescente `&embed=1` para ativar o modo embutido.'
     ]);
 
     const montador = criarMontadorLista({ falar, abrirDeTexto });

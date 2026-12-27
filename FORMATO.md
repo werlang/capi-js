@@ -13,7 +13,7 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 |---|---|
 | `?json=<url>` ou `?url=<url>` | Carrega um `tutor.json` externo. Links `github.com/.../blob/...` são convertidos para `raw.githubusercontent.com`. |
 | `?exercicio=<pasta ou url>` | Carrega `<pasta>/tutor.json` relativo à raiz do tutor ou de uma URL externa. |
-| `?embed=1` | Modo embutido (Moodle/iframe): esconde o botão de trocar JSON. |
+| `?embed=1` | Modo embutido (Moodle/iframe). |
 | `?conferir` | Modo do professor: executa a solução de cada etapa e aponta falhas. |
 
 ## Raiz

@@ -10,7 +10,7 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 
 | Caminho | Responsabilidade |
 |---|---|
-| `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-inicio`, `#voltar-lista`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
+| `index.html` | Shell da aplicação (`#painel`, `#oficina`, `#voltar-lista`, `#lista`, `#editor`, `#depurador`, `#variaveis`, `#pagina`). |
 | `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
 | `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
@@ -40,7 +40,7 @@ Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`
 | *(nenhuma)* | Abre a tela inicial (`mostrarInicio()` / `js/inicio.js`): guia didático em 4 passos para o professor (preparar exercício, copiar `PROMPT.md`, upload/drag-drop/clipboard/paste com conferência, gerador de link/`iframe`) e catálogo opcional (`catalogo.json`). |
 | `?json=<url>` ou `?url=<url>` | Normaliza URL (`http:`/`https:` apenas; `github.com/<owner>/<repo>/blob/<ref>/<path>` → `raw.githubusercontent.com/...`), busca JSON, valida e abre. |
 | `?exercicio=<pasta\|url>` | Se URL `http(s)`, garante barra final e busca `<url>/tutor.json`. Se caminho relativo, valida `/^[\w.-]+(\/[\w.-]+)*$/` sem `..` e resolve relativo à raiz do `tutor-js` (não `../`). |
-| `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`, ocultando `#voltar-inicio` (`Trocar JSON`). |
+| `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`. |
 | `?conferir` | Executa `conferirTutorial` com as soluções de todas as etapas. |
 
 ### Regras de carregamento autônomo vs. pasta

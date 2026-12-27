@@ -114,7 +114,6 @@ async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInlin
     config = undefined;
     pagina = undefined;
     document.body.classList.remove('sem-tutorial');
-    $('#voltar-inicio').hidden = embutido;
 
     if (conferir) {
         document.body.classList.add('sem-codigo');
@@ -165,7 +164,6 @@ function mostrarListaExercicios() {
     $('#contagem').textContent = `${concluidos} de ${total} ${total === 1 ? 'exercício concluído' : 'exercícios concluídos'}`;
     $('#lista').hidden = true;
     $('#voltar-lista').hidden = true;
-    $('#voltar-inicio').hidden = embutido;
     $('#acoes').replaceChildren();
     $('#conteudo').replaceChildren();
     $('#rolagem').scrollTop = 0;
@@ -234,7 +232,6 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCusto
     $('#nome-exercicio').textContent = config.titulo;
     $('#nome-tutor').textContent = config.tutor?.nome ?? 'Capi';
     document.body.classList.remove('sem-tutorial');
-    $('#voltar-inicio').hidden = embutido;
     $('#voltar-lista').hidden = !listaAtual || conferir;
 
     if (conferir) {
@@ -445,7 +442,6 @@ async function mostrarInicio() {
     $('#trilha').replaceChildren();
     $('#acoes').replaceChildren();
     $('#conteudo').replaceChildren();
-    $('#voltar-inicio').hidden = true;
     $('#voltar-lista').hidden = true;
     $('#lista').hidden = true;
     document.body.classList.add('sem-codigo', 'sem-tutorial');
@@ -722,15 +718,6 @@ function recomecar() {
     trocarCodigo(codigoAnterior(indice));
 }
 
-function voltarInicio() {
-    try {
-        history.replaceState(null, '', location.pathname);
-    } catch {
-        // Em contextos restritos, apenas troca a tela.
-    }
-    mostrarInicio();
-}
-
 function limparConsole() {
     $('#console').hidden = true;
     $('#console-saida').replaceChildren();
@@ -749,5 +736,4 @@ $('#executar').addEventListener('click', executar);
 $('#passo-a-passo').addEventListener('click', executarPassoAPasso);
 $('#lista').addEventListener('click', mostrarLista);
 $('#voltar-lista').addEventListener('click', () => listaAtual && mostrarListaExercicios());
-$('#voltar-inicio').addEventListener('click', voltarInicio);
 $('#limpar-console').addEventListener('click', limparConsole);

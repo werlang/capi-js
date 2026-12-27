@@ -24,11 +24,16 @@ test('dicaContextual prioriza seleção, evita falso positivo de = em if === e c
     assert.equal(dicaContextual({ selecao: '', linha: '   ' }, 'js'), null);
 });
 
-test('EXEMPLOS_LIVRE e COLA_RAPIDA cobrem js, html e css', function() {
+test('EXEMPLOS_LIVRE traz projetos integrados e COLA_RAPIDA cobre js, html e css', function() {
+    assert.ok(Array.isArray(EXEMPLOS_LIVRE) && EXEMPLOS_LIVRE.length >= 6);
+    EXEMPLOS_LIVRE.forEach(ex => {
+        assert.ok(ex.id && ex.titulo && ['js', 'html', 'css'].includes(ex.aba));
+        assert.equal(typeof ex.html, 'string');
+        assert.equal(typeof ex.css, 'string');
+        assert.equal(typeof ex.js, 'string');
+    });
     for (const ling of ['js', 'html', 'css']) {
-        assert.ok(EXEMPLOS_LIVRE[ling].length >= 3, ling);
         assert.ok(COLA_RAPIDA[ling].length >= 4, ling);
-        EXEMPLOS_LIVRE[ling].forEach(ex => assert.ok(ex.id && ex.titulo && ex.codigo));
         COLA_RAPIDA[ling].forEach(item => assert.ok(item.titulo && item.codigo));
     }
 });

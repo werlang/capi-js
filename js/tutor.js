@@ -24,7 +24,8 @@ const depurador = new Depurador({ editor, palco, controles: $('#depurador'), var
 let embutido = false;
 let modoLivre = false;
 let linguagemLivre = 'js';
-let htmlLivre = HTML_BASE_LIVRE;
+let codigoLivre = { html: HTML_BASE_LIVRE, css: CSS_BASE_LIVRE, js: EXEMPLOS_LIVRE[0].js };
+let atualizarIdsLivre = null;
 let relogioDica;
 let caixaDicaLivre = null;
 let listaAtual = null;
@@ -525,10 +526,17 @@ async function mostrarInicio() {
 
 /* ---------- Editor livre (laboratório) ---------- */
 
-function paginaLivre() {
+const PADRAO_LIVRE = {
+    html: HTML_BASE_LIVRE,
+    css: CSS_BASE_LIVRE,
+    js: EXEMPLOS_LIVRE[0].js
+};
+
+function paginaLivre({ comJs = false } = {}) {
     return {
-        html: htmlLivre,
-        css: linguagemLivre === 'css' ? '' : CSS_BASE_LIVRE,
+        html: codigoLivre.html,
+        css: codigoLivre.css,
+        codigo: comJs ? codigoLivre.js : '',
         base: ''
     };
 }
@@ -536,9 +544,9 @@ function paginaLivre() {
 function lerRascunhoLivre(ling) {
     try {
         const salvo = localStorage.getItem(`tutor:livre:${ling}`);
-        return salvo !== null ? salvo : (EXEMPLOS_LIVRE[ling]?.[0]?.codigo ?? '');
+        return salvo !== null ? salvo : (PADRAO_LIVRE[ling] ?? '');
     } catch {
-        return EXEMPLOS_LIVRE[ling]?.[0]?.codigo ?? '';
+        return PADRAO_LIVRE[ling] ?? '';
     }
 }
 
@@ -578,6 +586,11 @@ function abrirModoLivre(lingInicial = 'js') {
     pagina = undefined;
     modoLivre = true;
     linguagemLivre = ['js', 'html', 'css'].includes(lingInicial) ? lingInicial : 'js';
+    codigoLivre = {
+        html: lerRascunhoLivre('html'),
+        css: lerRascunhoLivre('css'),
+        js: lerRascunhoLivre('js')
+    };
 
     try {
         history.replaceState(null, '', `${location.pathname}?livre`);
@@ -588,7 +601,7 @@ function abrirModoLivre(lingInicial = 'js') {
     document.title = 'Editor livre | CapiJs';
     $('#nome-exercicio').textContent = 'Editor livre';
     $('#titulo').textContent = 'Laboratório de código';
-    $('#contagem').textContent = 'JS · HTML · CSS';
+    $('#contagem').textContent = 'Projeto integrado · HTML, CSS e JS';
     $('#lista').hidden = true;
     $('#voltar-lista').hidden = true;
     $('#trilha').replaceChildren();
@@ -599,14 +612,14 @@ function abrirModoLivre(lingInicial = 'js') {
     depurador.limpar();
     document.body.classList.remove('sem-codigo', 'sem-tutorial');
 
-    // 1. Seletor de linguagem.
+    // 1. Seletor de arquivos do projeto (HTML, CSS e JS conectados entre si).
     const seletor = criar('div', 'seletor-linguagem');
     seletor.setAttribute('role', 'group');
-    seletor.setAttribute('aria-label', 'Escolha a linguagem do editor livre');
+    seletor.setAttribute('aria-label', 'Escolha o arquivo do projeto livre');
     const botoesLing = [
-        ['js', 'JavaScript'],
-        ['html', 'HTML'],
-        ['css', 'CSS']
+        ['html', 'index.html'],
+        ['css', 'style.css'],
+        ['js', 'script.js']
     ].map(([ling, nome]) => {
         const botao = criarBotao(nome, 'botao pequeno', () => trocarLinguagemLivre(ling));
         return { ling, botao };
@@ -623,24 +636,26 @@ function abrirModoLivre(lingInicial = 'js') {
         );
     };
 
-    // 3. Exemplos rápidos por tema.
+    // 3. Exemplos rápidos integrados (atualizam HTML + CSS + JS juntos).
     const secaoExemplos = criar('section', 'bloco secao-livre');
     const listaExemplos = criar('div', 'chips-livres');
+    listaExemplos.replaceChildren(...EXEMPLOS_LIVRE.map(ex => (
+        criarBotao(ex.titulo, 'chip-acao', () => {
+            codigoLivre = { html: ex.html, css: ex.css, js: ex.js };
+            ['html', 'css', 'js'].forEach(aba => salvarRascunhoLivre(aba, codigoLivre[aba]));
+            trocarLinguagemLivre(ex.aba, { salvarAtual: false });
+            falar(`Exemplo **${ex.titulo}** carregado! As abas \`index.html\`, \`style.css\` e \`script.js\` funcionam juntas.`);
+        })
+    )));
     secaoExemplos.append(criar('h3', '', 'Exemplos rápidos'), listaExemplos);
 
-    // 4. Elementos da página (IDs clicáveis) + HTML editável.
+    // 4. Elementos da página (IDs clicáveis extraídos direto de index.html).
     const secaoElementos = criar('section', 'bloco secao-livre');
     const chipsIds = criar('div', 'chips-livres');
-    const detalheHtml = criar('details', 'detalhe-livre');
-    detalheHtml.append(criar('summary', '', 'Editar HTML da página'));
-    const campoHtml = criar('textarea', 'html-livre');
-    campoHtml.rows = 5;
-    campoHtml.value = htmlLivre;
-    campoHtml.setAttribute('aria-label', 'HTML base da página no editor livre');
     const atualizarChipsIds = () => {
-        const ids = extrairIdsHtml(htmlLivre);
+        const ids = extrairIdsHtml(codigoLivre.html);
         if (!ids.length) {
-            chipsIds.replaceChildren(criar('span', 'nota-passo', 'Nenhum id encontrado no HTML.'));
+            chipsIds.replaceChildren(criar('span', 'nota-passo', 'Nenhum id encontrado em `index.html`.'));
             return;
         }
         chipsIds.replaceChildren(...ids.map(seletorId => {
@@ -654,18 +669,8 @@ function abrirModoLivre(lingInicial = 'js') {
             return btn;
         }));
     };
-    campoHtml.addEventListener('input', () => {
-        htmlLivre = campoHtml.value;
-        atualizarChipsIds();
-        clearTimeout(relogioPreview);
-        relogioPreview = setTimeout(() => {
-            if (modoLivre && linguagemLivre !== 'html') {
-                palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
-            }
-        }, 300);
-    });
-    detalheHtml.append(campoHtml);
-    secaoElementos.append(criar('h3', '', 'Elementos da página'), chipsIds, detalheHtml);
+    atualizarIdsLivre = atualizarChipsIds;
+    secaoElementos.append(criar('h3', '', 'Elementos do index.html'), chipsIds);
 
     // 5. Cola rápida da linguagem.
     const blocoCola = criar('details', 'bloco bloco-info');
@@ -682,21 +687,7 @@ function abrirModoLivre(lingInicial = 'js') {
         )
     );
 
-    const preencherListasDaLinguagem = ling => {
-        listaExemplos.replaceChildren(...(EXEMPLOS_LIVRE[ling] ?? []).map(ex => (
-            criarBotao(ex.titulo, 'chip-acao', () => {
-                editor.codigo = ex.codigo;
-                salvarRascunhoLivre(ling, ex.codigo);
-                limparConsole();
-                depurador.limpar();
-                if (ling !== 'js') {
-                    palco.rodar(montarPedidoPalco(paginaLivre(), ex.codigo, ling));
-                } else {
-                    falar(`Exemplo **${ex.titulo}** carregado! Clique em **Executar** ou **Passo a passo** para ver funcionando.`);
-                }
-            })
-        )));
-
+    const preencherColaDaLinguagem = ling => {
         listaCola.replaceChildren(...(COLA_RAPIDA[ling] ?? []).map(item => {
             const card = criar('div', 'cola-item');
             const topo = criar('div', 'cola-topo');
@@ -711,7 +702,10 @@ function abrirModoLivre(lingInicial = 'js') {
     };
 
     const trocarLinguagemLivre = (ling, { salvarAtual = true } = {}) => {
-        if (salvarAtual) salvarRascunhoLivre(linguagemLivre, editor.codigo);
+        if (salvarAtual) {
+            codigoLivre[linguagemLivre] = editor.codigo;
+            salvarRascunhoLivre(linguagemLivre, editor.codigo);
+        }
         linguagemLivre = ling;
         botoesLing.forEach(({ ling: itemLing, botao }) => {
             botao.setAttribute('aria-pressed', String(itemLing === ling));
@@ -721,23 +715,26 @@ function abrirModoLivre(lingInicial = 'js') {
         $('#area-codigo .barra h2').textContent = ARQUIVO_POR_LINGUAGEM[ling] ?? 'script.js';
         secaoElementos.hidden = ling === 'html';
         blocoDicas.hidden = ling !== 'js';
-        preencherListasDaLinguagem(ling);
+        preencherColaDaLinguagem(ling);
         atualizarChipsIds();
         resetarDica();
-        editor.codigo = lerRascunhoLivre(ling);
+        editor.codigo = codigoLivre[ling];
         limparConsole();
         depurador.limpar();
         $('#estado-pagina').textContent = '';
-        palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, ling));
+        palco.rodar(paginaLivre({ comJs: false }));
     };
 
     $('#conteudo').append(seletor, caixaDicaLivre, secaoExemplos, secaoElementos, blocoCola, blocoDicas);
     $('#acoes').append(
         criarBotao('Limpar', 'botao', () => {
+            codigoLivre[linguagemLivre] = '';
             editor.codigo = '';
             salvarRascunhoLivre(linguagemLivre, '');
+            atualizarChipsIds();
             limparConsole();
             depurador.limpar();
+            palco.rodar(paginaLivre({ comJs: false }));
         }),
         criarBotao('Início', 'botao discreto', () => {
             try {
@@ -750,41 +747,40 @@ function abrirModoLivre(lingInicial = 'js') {
     );
 
     trocarLinguagemLivre(linguagemLivre, { salvarAtual: false });
-    falar('Aqui você pode testar qualquer código! Clique em **Executar** ou **Passo a passo** para acompanhar as variáveis e receber dicas se der erro.');
+    falar('Aqui `index.html`, `style.css` e `script.js` são **um projeto só**! O que você muda em uma aba continua valendo nas outras.');
 }
 
 function executarLivre({ passoAPasso = false } = {}) {
     clearTimeout(relogioPreview);
     limparConsole();
-    const ling = linguagemLivre;
-    if (!editor.codigo.trim()) {
-        falar('O editor está vazio. Escreva um código ou clique em **Carregar exemplo** para testar.', 'pensando');
-        return;
-    }
-    if (ling !== 'js') {
-        palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, ling));
+    codigoLivre[linguagemLivre] = editor.codigo;
+    salvarRascunhoLivre(linguagemLivre, editor.codigo);
+
+    if (!codigoLivre.js.trim()) {
+        palco.rodar(paginaLivre({ comJs: false }));
         $('#estado-pagina').textContent = 'Página atualizada.';
-        falar('Página atualizada! Você também pode editar ao vivo enquanto digita.', 'feliz');
+        falar('Página atualizada com seu **HTML** e **CSS**!', 'feliz');
         return;
     }
 
     let teveErro = false;
     let avisouSucesso = false;
-    $('#estado-pagina').textContent = passoAPasso ? 'Passo a passo ativo.' : 'Executando...';
-    depurador.comecar({ passoAPasso });
+    const ehJs = linguagemLivre === 'js';
+    $('#estado-pagina').textContent = passoAPasso && ehJs ? 'Passo a passo ativo.' : 'Executando...';
+    if (ehJs) depurador.comecar({ passoAPasso });
     palco.rodar({
-        ...montarPedidoPalco(paginaLivre(), editor.codigo, 'js'),
-        gravar: true
+        ...paginaLivre({ comJs: true }),
+        gravar: ehJs
     }, {
         aoPassar(lote) {
-            depurador.receber(lote);
+            if (ehJs) depurador.receber(lote);
             if (!teveErro && !avisouSucesso) {
                 avisouSucesso = true;
                 $('#estado-pagina').textContent = 'Agora interaja com a página ao lado.';
                 falar(
-                    passoAPasso
+                    passoAPasso && ehJs
                         ? 'Use **Próximo passo** e **Voltar** para acompanhar cada linha e ver as variáveis mudando.'
-                        : 'Rodou sem erros! Veja as variáveis, o console ou interaja com a página ao lado.',
+                        : 'Rodou sem erros! Seu HTML, CSS e JS estão funcionando juntos.',
                     'feliz'
                 );
             }
@@ -798,7 +794,7 @@ function executarLivre({ passoAPasso = false } = {}) {
                 texto: erro.linha ? `Linha ${erro.linha}: ${erro.mensagem}` : erro.mensagem
             });
             falar(explicarErro(erro), 'pensando');
-            if (erro.linha) editor.acender([erro.linha]);
+            if (ehJs && erro.linha) editor.acender([erro.linha]);
         }
     });
 }
@@ -899,12 +895,14 @@ function marcarNoCodigo() {
 
 function codigoMudou(codigo) {
     if (modoLivre) {
+        codigoLivre[linguagemLivre] = codigo;
         salvarRascunhoLivre(linguagemLivre, codigo);
+        if (linguagemLivre === 'html') atualizarIdsLivre?.();
         depurador.sair();
         clearTimeout(relogioPreview);
         if (linguagemLivre !== 'js') {
             relogioPreview = setTimeout(() => {
-                if (modoLivre) palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
+                if (modoLivre) palco.rodar(paginaLivre({ comJs: false }));
             }, 300);
         }
         return;

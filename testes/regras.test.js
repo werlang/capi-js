@@ -283,5 +283,18 @@ test('semComentarios, codigoCombina e validarConfig suportam html e css com esti
 
 test('erros comuns são explicados em português', function() {
     assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
+    assert.match(explicarErro({ mensagem: "ReferenceError: Can't find variable: total" }), /`total`/);
     assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);
+    assert.match(explicarErro({ mensagem: "Cannot read properties of undefined (reading 'length')" }), /`length`.*`undefined`/);
+    assert.match(explicarErro({ mensagem: "ReferenceError: Cannot access 'contador' before initialization" }), /`contador`.*antes/);
+    assert.match(explicarErro({ mensagem: 'SyntaxError: Missing initializer in const declaration' }), /`const`/);
+    assert.match(explicarErro({ mensagem: 'SyntaxError: Illegal return statement' }), /`return` fora/);
+    assert.match(explicarErro({ mensagem: 'SyntaxError: Invalid left-hand side in assignment' }), /lado esquerdo/);
+    assert.match(explicarErro({ mensagem: "SyntaxError: Failed to execute 'querySelector': '123#' is not a valid selector." }), /seletor CSS/);
+    assert.match(explicarErro({ mensagem: 'RangeError: Maximum call stack size exceeded' }), /chamando a si mesma/);
+    assert.match(explicarErro({ mensagem: 'TypeError: numero is not iterable' }), /`numero`.*`for\.\.\.of`/);
+    assert.match(explicarErro({ mensagem: "SyntaxError: Unexpected token 'export'" }), /`import` ou `export`/);
+    assert.match(explicarErro({ mensagem: 'SyntaxError: Cannot use import statement outside a module' }), /`import` ou `export`/);
+    assert.match(explicarErro({ mensagem: "SyntaxError: Unexpected identifier 'nome'" }), /`nome`/);
+    assert.match(explicarErro({ mensagem: 'Erro totalmente novo' }), /O navegador disse: `Erro totalmente novo`/);
 });

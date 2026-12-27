@@ -1,4 +1,5 @@
 import { criar, criarBotao, escrever } from './texto.js';
+import { montarPedidoPalco } from './carregador.js';
 import { pintarCodigo } from './editor.js';
 import { Palco } from './palco.js';
 
@@ -20,19 +21,19 @@ export function criarBloco(bloco, contexto) {
     return { pendente: () => false, ...pronto };
 }
 
-function info(bloco) {
+function info(bloco, { config } = {}) {
     const elemento = criar('details');
     elemento.append(escrever(criar('summary'), bloco.titulo), escrever(criar('p'), bloco.texto));
     if (bloco.codigo) {
         const codigo = criar('pre', 'codigo');
-        pintarCodigo(codigo, bloco.codigo);
+        pintarCodigo(codigo, bloco.codigo, [], config?.linguagem ?? 'js');
         elemento.append(codigo);
     }
     return { elemento };
 }
 
 /** Monta pergunta e botões; quem chama decide o que cada escolha faz. */
-function montarPergunta(bloco, aoEscolher) {
+function montarPergunta(bloco, aoEscolher, linguagem = 'js') {
     const elemento = criar('section');
     const retorno = criar('p', 'retorno');
     retorno.setAttribute('role', 'status');
@@ -47,14 +48,14 @@ function montarPergunta(bloco, aoEscolher) {
     elemento.append(escrever(criar('h3'), bloco.pergunta));
     if (bloco.codigo) {
         const codigo = criar('pre', 'codigo');
-        pintarCodigo(codigo, bloco.codigo);
+        pintarCodigo(codigo, bloco.codigo, [], linguagem);
         elemento.append(codigo);
     }
     elemento.append(opcoes, retorno);
     return { elemento, botoes, retorno };
 }
 
-function quiz(bloco, { aoResolver, reagir }) {
+function quiz(bloco, { aoResolver, reagir, config }) {
     let resolvido = false;
     const { elemento, botoes, retorno } = montarPergunta(bloco, function(indice) {
         if (resolvido) return;
@@ -70,11 +71,11 @@ function quiz(bloco, { aoResolver, reagir }) {
         resolvido = true;
         botoes.forEach(botao => { botao.disabled = true; });
         aoResolver();
-    });
+    }, config?.linguagem ?? 'js');
     return { elemento, pendente: () => !resolvido };
 }
 
-function aposta(bloco) {
+function aposta(bloco, { config } = {}) {
     let escolhida = -1;
     let revelada = false;
     const { elemento, botoes, retorno } = montarPergunta(bloco, function(indice) {
@@ -82,7 +83,7 @@ function aposta(bloco) {
         escolhida = indice;
         botoes.forEach((botao, i) => botao.setAttribute('aria-pressed', String(i === indice)));
         retorno.textContent = 'Aposta feita. Execute o código para descobrir.';
-    });
+    }, config?.linguagem ?? 'js');
     elemento.prepend(criar('p', 'etiqueta', 'Aposte antes de executar'));
     return {
         elemento,
@@ -99,7 +100,7 @@ function aposta(bloco) {
 }
 
 /** Mostra um código sendo executado linha a linha, com a memória e a tela ao lado. */
-function animacao(bloco) {
+function animacao(bloco, { config } = {}) {
     let atual = 0;
     let relogio = null;
     const elemento = criar('section');
@@ -141,7 +142,7 @@ function animacao(bloco) {
         const anterior = bloco.quadros[atual];
         atual = indice;
         const quadro = bloco.quadros[atual];
-        pintarCodigo(codigo, bloco.codigo, [quadro.linha]);
+        pintarCodigo(codigo, bloco.codigo, [quadro.linha], config?.linguagem ?? 'js');
         escrever(nota, quadro.nota);
         const memoriaAnterior = anterior.memoria && typeof anterior.memoria === 'object' && !Array.isArray(anterior.memoria) ? anterior.memoria : {};
         const mapaMemoria = quadro.memoria && typeof quadro.memoria === 'object' && !Array.isArray(quadro.memoria) ? quadro.memoria : {};
@@ -232,8 +233,9 @@ function experimento(bloco, { config, pagina }) {
     elemento.append(escrever(criar('h3'), bloco.convite), lugar);
     const palco = new Palco(lugar, 'Experimento para mexer');
     // "pagina": true mostra o exercício já terminado.
+    const ultimaSolucao = config.etapas.findLast(etapa => etapa.solucao !== undefined)?.solucao ?? '';
     const pedido = bloco.pagina
-        ? { ...pagina, codigo: config.etapas.findLast(etapa => etapa.solucao !== undefined)?.solucao ?? '' }
+        ? montarPedidoPalco(pagina, ultimaSolucao, config.linguagem ?? 'js')
         : { base: pagina.base, html: bloco.html, css: `body{margin:0;padding:16px;font:16px system-ui,sans-serif}button,input{font:inherit;padding:8px 12px}${bloco.css ?? ''}`, codigo: bloco.js ?? '' };
     palco.rodar(pedido);
     return { elemento };

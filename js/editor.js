@@ -1,20 +1,36 @@
 import { criar } from './texto.js';
 import { rastrear } from './rastreador.js';
 
-const PECAS = /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(const|let|var|function|return|if|else|for|while|of|in|new|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\()/g;
-const CLASSES = ['comentario', 'texto', 'palavra', 'numero', 'funcao'];
+const PECAS_POR_LINGUAGEM = {
+    js: /(\/\/[^\n]*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|`(?:\\.|[^`\\])*`?)|\b(const|let|var|function|return|if|else|for|while|of|in|new|true|false|null|undefined)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_$][\w$]*)(?=\()/g,
+    css: /(\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?)|(@[a-z-]+|!important|\b[a-z-]+(?=\s*:))|(#[0-9a-fA-F]{3,8}\b|\b\d+(?:\.\d+)?(?:px|rem|em|vh|vw|%|s|ms|deg|fr)?\b)|([A-Za-z-]+)(?=\()/g,
+    html: /(<!--[\s\S]*?-->)|("(?:\\.|[^"\\])*"?|'(?:\\.|[^'\\])*'?)|(<!DOCTYPE[^>]*>|<\/?[A-Za-z][\w-]*|\/?>)|\b([a-zA-Z_:][\w:.-]*)(?=\s*=)/gi
+};
+const CLASSES_POR_LINGUAGEM = {
+    js: ['comentario', 'texto', 'palavra', 'numero', 'funcao'],
+    css: ['comentario', 'texto', 'palavra', 'numero', 'funcao'],
+    html: ['comentario', 'texto', 'palavra', 'funcao']
+};
+const ROTULO_LINGUAGEM = {
+    js: 'Seu código JavaScript. Tab recua a linha; aperte Esc e depois Tab para sair do editor. F9 marca um ponto de parada na linha.',
+    html: 'Seu código HTML. Tab recua a linha; aperte Esc e depois Tab para sair do editor.',
+    css: 'Seu código CSS. Tab recua a linha; aperte Esc e depois Tab para sair do editor.'
+};
 
 /** Pinta o código, uma linha por elemento. */
-export function pintarCodigo(lugar, codigo, acesas = []) {
+export function pintarCodigo(lugar, codigo, acesas = [], linguagem = 'js') {
+    const padrao = PECAS_POR_LINGUAGEM[linguagem] ?? PECAS_POR_LINGUAGEM.js;
+    const classes = CLASSES_POR_LINGUAGEM[linguagem] ?? CLASSES_POR_LINGUAGEM.js;
     const linhas = [criar('span', 'linha')];
     const acrescentar = (texto, classe) => texto.split('\n').forEach(function(parte, indice) {
         if (indice) linhas.push(criar('span', 'linha'));
         if (parte) linhas.at(-1).append(classe ? criar('span', `cor-${classe}`, parte) : parte);
     });
     let fim = 0;
-    for (const peca of codigo.matchAll(PECAS)) {
+    for (const peca of codigo.matchAll(padrao)) {
         acrescentar(codigo.slice(fim, peca.index));
-        acrescentar(peca[0], CLASSES[peca.slice(1).findIndex(grupo => grupo !== undefined)]);
+        const grupo = peca.slice(1).findIndex(item => item !== undefined);
+        acrescentar(peca[0], grupo >= 0 ? classes[grupo] : '');
         fim = peca.index + peca[0].length;
     }
     acrescentar(codigo.slice(fim));
@@ -31,12 +47,13 @@ export class Editor {
     #calha = criar('div', 'calha');
     #anterior = '';
     #parada = null;
+    #linguagem = 'js';
     /** Linhas com ponto de parada. */
     pontos = new Set();
 
     constructor(lugar, { aoMudar, aoExecutar }) {
         this.#campo.spellcheck = false;
-        this.#campo.setAttribute('aria-label', 'Seu código JavaScript. Tab recua a linha; aperte Esc e depois Tab para sair do editor. F9 marca um ponto de parada na linha.');
+        this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM.js);
         this.#campo.setAttribute('autocapitalize', 'off');
         this.#pintura.setAttribute('aria-hidden', 'true');
         const folha = criar('div', 'folha');
@@ -94,8 +111,20 @@ export class Editor {
         this.#pintura.children[linha - 1]?.scrollIntoView({ block: 'nearest' });
     }
 
+    /** Troca a linguagem de destaque do editor (pontos de parada só valem para JS). */
+    definirLinguagem(linguagem = 'js') {
+        this.#linguagem = PECAS_POR_LINGUAGEM[linguagem] ? linguagem : 'js';
+        if (this.#linguagem !== 'js') {
+            this.pontos.clear();
+            this.#parada = null;
+        }
+        this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM[this.#linguagem]);
+        this.#pintar();
+    }
+
     /** Põe ou tira um ponto de parada. Linha sem instrução passa a marca para a próxima que tenha. */
     alternarPonto(linha) {
+        if (this.#linguagem !== 'js') return;
         if (this.pontos.has(linha)) this.pontos.delete(linha);
         else this.pontos.add(rastrear(this.codigo)?.linhas.find(possivel => possivel >= linha) ?? linha);
         this.#pintar();
@@ -139,10 +168,12 @@ export class Editor {
     }
 
     #pintar(acesas) {
-        pintarCodigo(this.#pintura, this.#campo.value, acesas);
+        pintarCodigo(this.#pintura, this.#campo.value, acesas, this.#linguagem);
         this.#pintura.children[this.#parada - 1]?.classList.add('parada');
+        const ehJs = this.#linguagem === 'js';
         this.#calha.replaceChildren(...[...this.#pintura.children].map((_, i) => {
             const linha = i + 1;
+            if (!ehJs) return criar('span', '', String(linha));
             const marcada = this.pontos.has(linha);
             const botao = criar('button', marcada ? 'com-ponto' : '', String(linha));
             botao.type = 'button';

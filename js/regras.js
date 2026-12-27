@@ -3,40 +3,49 @@
  * Por não usarem o DOM, também rodam no Node (ver tutor/conferir.mjs).
  */
 
+export const LINGUAGENS = ['js', 'html', 'css'];
 export const TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento'];
 export const BLOCOS_COM_CODIGO = ['info', 'aposta'];
 export const BLOCOS_QUE_CONCLUEM = ['quiz', 'ordenar'];
 export const ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder'];
-export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console'];
+export const VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console', 'estilo', 'atributo'];
 
-/** Tira os comentários, sem confundir com barras que estejam dentro de textos. */
-export function semComentarios(codigo) {
-    return codigo.replace(
+/** Tira os comentários da linguagem escolhida, sem confundir com textos entre aspas. */
+export function semComentarios(codigo, linguagem = 'js') {
+    const texto = String(codigo ?? '');
+    if (linguagem === 'html') return texto.replace(/<!--[\s\S]*?-->/g, '');
+    if (linguagem === 'css') {
+        return texto.replace(
+            /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|\/\*[\s\S]*?\*\//g,
+            (trecho, literal) => literal ?? ''
+        );
+    }
+    return texto.replace(
         /("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|\/\*[\s\S]*?\*\/|\/\/[^\n]*/g,
-        function(trecho, texto) {
-            return texto ?? '';
+        function(trecho, literal) {
+            return literal ?? '';
         }
     );
 }
 
 /** Diz se o código combina com o padrão (expressão regular) do JSON. */
-export function codigoCombina(codigo, padrao) {
-    return new RegExp(padrao, 's').test(semComentarios(codigo));
+export function codigoCombina(codigo, padrao, linguagem = 'js') {
+    return new RegExp(padrao, 's').test(semComentarios(codigo, linguagem));
 }
 
 /** Ids dos objetivos de código que já estão cumpridos. */
-export function objetivosNoCodigo(etapa, codigo) {
+export function objetivosNoCodigo(etapa, codigo, linguagem = 'js') {
     return (etapa.objetivos ?? [])
-        .filter(objetivo => objetivo.padrao && codigoCombina(codigo, objetivo.padrao))
+        .filter(objetivo => objetivo.padrao && codigoCombina(codigo, objetivo.padrao, linguagem))
         .map(objetivo => objetivo.id);
 }
 
 /** Primeira ajuda preparada pelo professor que serve para a situação atual. */
-export function ajudaPara(etapa, codigo, erro = '') {
+export function ajudaPara(etapa, codigo, erro = '', linguagem = 'js') {
     const ajuda = (etapa.ajudas ?? []).find(function({ seCodigo, seFalta, seErro }) {
         if (seErro && !new RegExp(seErro).test(erro)) return false;
-        if (seCodigo && !codigoCombina(codigo, seCodigo)) return false;
-        if (seFalta && codigoCombina(codigo, seFalta)) return false;
+        if (seCodigo && !codigoCombina(codigo, seCodigo, linguagem)) return false;
+        if (seFalta && codigoCombina(codigo, seFalta, linguagem)) return false;
         return true;
     });
     return ajuda?.fala ?? '';
@@ -86,8 +95,10 @@ export function validarConfig(config) {
     exigir(config.titulo, 'titulo: está faltando.');
     exigir(config.abertura, 'abertura: falta a fala de boas-vindas do tutor.');
     exigir(config.final?.fala, 'final.fala: falta a despedida do tutor.');
+    if (config.linguagem !== undefined) exigir(LINGUAGENS.includes(config.linguagem), 'linguagem: use "js", "html" ou "css".');
     if (config.html !== undefined) exigir(typeof config.html === 'string' && config.html.trim().length > 0, 'html: precisa ser um texto não vazio.');
     if (config.css !== undefined) exigir(typeof config.css === 'string', 'css: precisa ser um texto.');
+    if (config.js !== undefined) exigir(typeof config.js === 'string', 'js: precisa ser um texto.');
     if (config.base !== undefined) exigir(typeof config.base === 'string', 'base: precisa ser um texto.');
     if (config.pagina !== undefined) exigir(typeof config.pagina === 'string' && config.pagina.trim().length > 0, 'pagina: precisa ser um texto não vazio.');
     if (!Array.isArray(config.etapas) || !config.etapas.length) {
@@ -162,6 +173,8 @@ export function validarConfig(config) {
                 exigir(VERIFICACOES.includes(passo.verifica), `${onde}: verificação "${passo.verifica}" não existe.`);
                 exigir(idsObjetivos.includes(passo.objetivo), `${onde}: aponta para um objetivo que não existe.`);
                 exigir(['alerta', 'console'].includes(passo.verifica) || (passo.verifica === 'expressao' ? passo.expressao : passo.alvo), `${onde}: falta "alvo" ou "expressao".`);
+                if (passo.verifica === 'estilo') exigir(typeof passo.propriedade === 'string' && passo.propriedade.trim().length > 0, `${onde}: "estilo" precisa de "propriedade" (ex.: "display").`);
+                if (passo.verifica === 'atributo') exigir(typeof passo.atributo === 'string' && passo.atributo.trim().length > 0, `${onde}: "atributo" precisa de "atributo" (ex.: "href").`);
                 exigir(['existe', 'visivel'].includes(passo.verifica) || 'igual' in passo || 'contem' in passo, `${onde}: falta "igual" ou "contem".`);
             }
         });

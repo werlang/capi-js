@@ -7,6 +7,7 @@ import {
     montarLinksCompartilhamento,
     montarListaJson,
     montarPaginaDoConfig,
+    montarPedidoPalco,
     normalizarUrl,
     resolverOrigemUrl,
     slugArquivo
@@ -132,4 +133,25 @@ test('slugArquivo, chaveProgressoLista e montarListaJson funcionam corretamente'
 
     assert.throws(() => montarListaJson({ titulo: '   ', exercicios: [ex] }), /título/);
     assert.throws(() => montarListaJson({ titulo: 'Lista', exercicios: [] }), /pelo menos um/);
+});
+
+test('montarPaginaDoConfig aceita linguagem html sem html inline e montarPedidoPalco adapta por linguagem', async function() {
+    const semHtml = await montarPaginaDoConfig(
+        { linguagem: 'html', css: 'h1{color:green}', js: 'console.log(1)' },
+        { base: 'https://x.test/', exigirHtmlInline: true }
+    );
+    assert.deepEqual(semHtml, { html: '', css: 'h1{color:green}', js: 'console.log(1)', base: 'https://x.test/' });
+
+    assert.deepEqual(
+        montarPedidoPalco(semHtml, '<h1>Oi</h1>', 'html'),
+        { html: '<h1>Oi</h1>', css: 'h1{color:green}', js: 'console.log(1)', base: 'https://x.test/', codigo: 'console.log(1)' }
+    );
+    assert.deepEqual(
+        montarPedidoPalco({ html: '<p>A</p>', css: 'p{margin:0}', js: 'const x = 1;' }, 'p{color:red}', 'css'),
+        { html: '<p>A</p>', css: 'p{margin:0}\np{color:red}', js: 'const x = 1;', codigo: 'const x = 1;' }
+    );
+    assert.deepEqual(
+        montarPedidoPalco({ html: '<p>A</p>', css: '' }, 'console.log(2)', 'js'),
+        { html: '<p>A</p>', css: '', codigo: 'console.log(2)' }
+    );
 });

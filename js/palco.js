@@ -5,7 +5,7 @@ const SILENCIO_MAXIMO = 6000;
 let contador = 0;
 
 /** Monta o documento do iframe: a página do exercício, sem os scripts dela, com o código do aluno. */
-export function montarDocumento({ html, base, css = '', programa = corredor, ...dados }) {
+export function montarDocumento({ html = '', base, css = '', programa = corredor, ...dados }) {
     const pagina = new DOMParser().parseFromString(html, 'text/html');
     pagina.querySelectorAll('script, base').forEach(elemento => elemento.remove());
 
@@ -62,7 +62,13 @@ export class Palco {
         const moldura = document.createElement('iframe');
         moldura.title = this.#titulo;
         moldura.setAttribute('sandbox', 'allow-scripts allow-modals');
-        moldura.srcdoc = montarDocumento({ codigo: '', ritmo: 1, preparado: rastrear(pedido.codigo ?? '')?.codigo, ...pedido, id });
+        moldura.srcdoc = montarDocumento({
+            codigo: '',
+            ritmo: 1,
+            preparado: pedido.gravar ? rastrear(pedido.codigo ?? '')?.codigo : undefined,
+            ...pedido,
+            id
+        });
         this.#pedido = pedido;
         this.#retrato = null;
 

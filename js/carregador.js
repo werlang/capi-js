@@ -99,10 +99,21 @@ export function resolverOrigemUrl(search, baseAtual) {
  * @returns {Promise<{ html: string, css: string, base: string }>}
  */
 export async function montarPaginaDoConfig(config, { base = '', exigirHtmlInline = false, buscarTexto } = {}) {
+    const extraJs = config.js !== undefined ? { js: config.js } : {};
     if (typeof config.html === 'string' && config.html.trim()) {
         return {
             html: config.html,
             css: config.css ?? '',
+            ...extraJs,
+            base: config.base ?? base
+        };
+    }
+
+    if (config.linguagem === 'html') {
+        return {
+            html: config.html ?? '',
+            css: config.css ?? '',
+            ...extraJs,
             base: config.base ?? base
         };
     }
@@ -120,8 +131,28 @@ export async function montarPaginaDoConfig(config, { base = '', exigirHtmlInline
     return {
         html,
         css: config.css ?? '',
+        ...extraJs,
         base: config.base ?? base
     };
+}
+
+/**
+ * Monta o pedido de execução enviado ao `Palco` conforme a linguagem do tutorial.
+ *
+ * @param {{ html?: string, css?: string, js?: string, base?: string }} pagina Base do exercício.
+ * @param {string} [codigo=''] Código escrito pelo aluno no editor.
+ * @param {'js'|'html'|'css'} [linguagem='js'] Linguagem do tutorial.
+ * @returns {{ html?: string, css?: string, js?: string, base?: string, codigo: string }}
+ */
+export function montarPedidoPalco(pagina, codigo = '', linguagem = 'js') {
+    if (linguagem === 'html') {
+        return { ...pagina, html: codigo, codigo: pagina.js ?? '' };
+    }
+    if (linguagem === 'css') {
+        const css = pagina.css ? `${pagina.css}\n${codigo}` : codigo;
+        return { ...pagina, css, codigo: pagina.js ?? '' };
+    }
+    return { ...pagina, codigo };
 }
 
 /** Converte um título ou identificador em slug seguro para chave ou nome de arquivo. */

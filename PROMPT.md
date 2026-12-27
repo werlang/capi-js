@@ -44,10 +44,12 @@ Em `abertura`, `fala`, `vitoria`, `texto`, `nota`, `retorno`, `porque`, `dicas`,
 | Campo | Tipo | Obrigatório | Regra |
 |---|---|---|---|
 | `versao` | number | sim | Sempre `1`. |
+| `linguagem` | string | não | `"js"` (padrão), `"html"` ou `"css"`. |
 | `titulo` | string | sim | Nome curto do exercício. |
 | `tutor` | object | não | `{ "nome": "Capi" }`. |
-| `html` | string | sim | Documento HTML completo da página do exercício. **Proibido** colocar `<script>`, `onclick="..."`, `onchange="..."` ou qualquer JS inline no HTML. |
-| `css` | string | não | CSS da página do exercício (use `""` se não houver estilo). |
+| `html` | string | sim (exceto `"html"`) | Documento HTML completo da página do exercício. **Proibido** colocar `<script>`, `onclick="..."`, `onchange="..."` ou qualquer JS inline no HTML. Em `"linguagem": "html"`, pode ser omitido (o aluno escreve o HTML no editor). |
+| `css` | string | não | CSS da página do exercício (use `""` se não houver estilo). Em `"linguagem": "css"`, o código do aluno é anexado após esse CSS base. |
+| `js` | string | não | JavaScript fixo opcional para apoiar exercícios de `"html"` ou `"css"`. |
 | `base` | string | não | URL base apenas se o HTML usar imagens/ativos externos relativos. |
 | `alturaPagina` | number | não | Altura em pixels da amostra na tela de abertura (ex.: `360`). |
 | `abertura` | string | sim | Boas-vindas do tutor em PT-BR (aparece junto da página pronta). |
@@ -189,6 +191,8 @@ Use `{ "tipo": "experimento", "convite": "...", "html": "...", "css": "...", "js
 | `"expressao"` | `expressao` (código JS a avaliar) | obrigatória |
 | `"alerta"` | nenhum (`indice?` escolhe qual alerta; sem ele, olha o último) | obrigatória |
 | `"console"` | nenhum (`indice?` escolhe qual mensagem; sem ele, junta todas com `\n`) | obrigatória |
+| `"estilo"` | `alvo` + `propriedade` (CSS computado; cores vêm em `rgb(...)`) | obrigatória |
+| `"atributo"` | `alvo` + `atributo` (ex.: `"href"`, `"alt"`, `"type"`) | obrigatória |
 
 Exemplo válido completo de `objetivos` + `roteiro`:
 ```json

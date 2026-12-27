@@ -207,6 +207,80 @@ test('a validação aceita verifica console válido e rejeita sem igual/contem',
     assert.ok(validarConfig(invalido).some(p => p.includes('"igual" ou "contem"')));
 });
 
+test('semComentarios, codigoCombina e validarConfig suportam html e css com estilo e atributo', function() {
+    assert.equal(semComentarios('<!-- <h1>oi</h1> --><h1>ok</h1>', 'html'), '<h1>ok</h1>');
+    assert.equal(codigoCombina('<!-- <h1>oi</h1> --><p>ok</p>', '<h1', 'html'), false);
+    assert.equal(semComentarios('/* color: red; */ a { content: "/* keep */"; }', 'css'), ' a { content: "/* keep */"; }');
+    assert.equal(codigoCombina('/* display: flex; */ .box { display: block; }', 'display\\s*:\\s*flex', 'css'), false);
+
+    const htmlTutor = {
+        versao: 1,
+        linguagem: 'html',
+        titulo: 'Cartão HTML',
+        css: 'body { font-family: sans-serif; }',
+        abertura: 'Vamos montar HTML.',
+        final: { fala: 'Pronto!' },
+        etapas: [{
+            id: 'link',
+            titulo: 'Criar link',
+            aprende: 'Tag a e href',
+            fala: 'Crie um link.',
+            inicio: '',
+            objetivos: [{ id: 'href', texto: 'Link aponta para https://ifsul.edu.br', erro: 'Faltou o href certo (`{recebido}`).' }],
+            roteiro: [{ verifica: 'atributo', alvo: 'a', atributo: 'href', objetivo: 'href', igual: 'https://ifsul.edu.br' }],
+            dicas: ['Use a tag `<a>` com `href`.'],
+            solucao: '<a href="https://ifsul.edu.br">IFSul</a>',
+            vitoria: 'Boa!'
+        }]
+    };
+    assert.deepEqual(validarConfig(htmlTutor), []);
+
+    const cssTutor = {
+        versao: 1,
+        linguagem: 'css',
+        titulo: 'Flexbox',
+        html: '<div class="caixa"><span>A</span></div>',
+        css: '.caixa { padding: 8px; }',
+        js: '',
+        abertura: 'Vamos estilizar.',
+        final: { fala: 'Pronto!' },
+        etapas: [{
+            id: 'flex',
+            titulo: 'Ativar flex',
+            aprende: 'display: flex',
+            fala: 'Use Flexbox.',
+            inicio: '.caixa {\n\n}',
+            objetivos: [{ id: 'display', texto: 'Usa `display: flex`', erro: 'Está `{recebido}`.' }],
+            roteiro: [{ verifica: 'estilo', alvo: '.caixa', propriedade: 'display', objetivo: 'display', igual: 'flex' }],
+            dicas: ['Adicione `display: flex;`.'],
+            solucao: '.caixa { display: flex; }',
+            vitoria: 'Boa!'
+        }]
+    };
+    assert.deepEqual(validarConfig(cssTutor), []);
+
+    const invalidos = validarConfig({
+        ...cssTutor,
+        linguagem: 'ruby',
+        js: 123,
+        etapas: [{
+            ...cssTutor.etapas[0],
+            objetivos: [
+                { id: 'display', texto: 'Usa flex', erro: 'Erro' },
+                { id: 'attr', texto: 'Tem href', erro: 'Erro' }
+            ],
+            roteiro: [
+                { verifica: 'estilo', alvo: '.caixa', objetivo: 'display', igual: 'flex' },
+                { verifica: 'atributo', alvo: 'a', objetivo: 'attr', igual: 'x' }
+            ]
+        }]
+    });
+    assert.ok(invalidos.some(p => p.includes('linguagem:')));
+    assert.ok(invalidos.some(p => p.includes('js:')));
+    assert.ok(invalidos.some(p => p.includes('"propriedade"')));
+    assert.ok(invalidos.some(p => p.includes('"atributo"')));
+});
+
 test('erros comuns são explicados em português', function() {
     assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
     assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);

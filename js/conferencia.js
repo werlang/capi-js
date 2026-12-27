@@ -1,14 +1,14 @@
 import { codigoDePartida, objetivosNoCodigo } from './regras.js';
-import { montarPaginaDoConfig } from './carregador.js';
+import { montarPaginaDoConfig, montarPedidoPalco } from './carregador.js';
 import { criar } from './texto.js';
 import { Palco } from './palco.js';
 
 /** Roda um código no roteiro da etapa e devolve o que ficou sem cumprir. */
-async function testar(palco, pagina, etapa, codigo) {
+async function testar(palco, pagina, etapa, codigo, linguagem = 'js') {
     const falhas = [];
-    const passaram = new Set(objetivosNoCodigo(etapa, codigo));
+    const passaram = new Set(objetivosNoCodigo(etapa, codigo, linguagem));
     const reprovados = new Set();
-    const { fim, erro } = await palco.rodar({ ...pagina, codigo, entradas: etapa.entradas ?? [], roteiro: etapa.roteiro ?? [], ritmo: 0 }, {
+    const { fim, erro } = await palco.rodar({ ...montarPedidoPalco(pagina, codigo, linguagem), entradas: etapa.entradas ?? [], roteiro: etapa.roteiro ?? [], ritmo: 0 }, {
         aoConferir({ objetivo, passou, recebido }) {
             if (passou) passaram.add(objetivo);
             else {
@@ -37,12 +37,13 @@ export async function conferirTutorial({ config, pagina, falar, conteudo }) {
     const palco = new Palco(lugar);
     let ruins = 0;
 
+    const linguagem = config.linguagem ?? 'js';
     for (const [indice, etapa] of config.etapas.entries()) {
         const problemas = [];
         if (etapa.objetivos?.length) {
-            const solucao = await testar(palco, pagina, etapa, etapa.solucao);
+            const solucao = await testar(palco, pagina, etapa, etapa.solucao, linguagem);
             problemas.push(...solucao.falhas.map(falha => `Com a solução, ${falha}.`));
-            const partida = await testar(palco, pagina, etapa, codigoDePartida(config, indice));
+            const partida = await testar(palco, pagina, etapa, codigoDePartida(config, indice), linguagem);
             if (!partida.pendentes.some(objetivo => !objetivo.extra)) problemas.push('O código de partida já cumpre tudo: não sobra nada para o aluno fazer.');
         }
         ruins += problemas.length;
@@ -79,11 +80,12 @@ export async function conferirLista({ lista, base = '', exigirHtmlInline = false
         }
 
         const problemasEx = [];
+        const linguagem = exercicio.linguagem ?? 'js';
         for (const [j, etapa] of exercicio.etapas.entries()) {
             if (!etapa.objetivos?.length) continue;
-            const solucao = await testar(palco, paginaEx, etapa, etapa.solucao);
+            const solucao = await testar(palco, paginaEx, etapa, etapa.solucao, linguagem);
             problemasEx.push(...solucao.falhas.map(falha => `[${j + 1}. ${etapa.titulo}] Com a solução, ${falha}.`));
-            const partida = await testar(palco, paginaEx, etapa, codigoDePartida(exercicio, j));
+            const partida = await testar(palco, paginaEx, etapa, codigoDePartida(exercicio, j), linguagem);
             if (!partida.pendentes.some(objetivo => !objetivo.extra)) {
                 problemasEx.push(`[${j + 1}. ${etapa.titulo}] O código de partida já cumpre tudo.`);
             }

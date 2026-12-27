@@ -1,7 +1,7 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, montarPedidoPalco, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
@@ -37,7 +37,11 @@ let falhas = 0;
 let concluida = false;
 let executando = false;
 let relogioAjuda;
+let relogioPreview;
 let ultimaAjuda = '';
+
+const ARQUIVO_POR_LINGUAGEM = { js: 'script.js', html: 'index.html', css: 'style.css' };
+const linguagemAtual = () => config?.linguagem ?? 'js';
 
 iniciar();
 
@@ -232,6 +236,9 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCusto
     $('#nome-exercicio').textContent = config.titulo;
     $('#nome-tutor').textContent = config.tutor?.nome ?? 'Capi';
     document.body.classList.remove('sem-tutorial');
+    document.body.classList.toggle('sem-depurador', linguagemAtual() !== 'js');
+    editor.definirLinguagem(linguagemAtual());
+    $('#area-codigo .barra h2').textContent = ARQUIVO_POR_LINGUAGEM[linguagemAtual()] ?? 'script.js';
     $('#voltar-lista').hidden = !listaAtual || conferir;
 
     if (conferir) {
@@ -352,6 +359,7 @@ function comemorar() {
 
 function limparTela({ titulo, contagem, comCodigo = false }) {
     clearTimeout(relogioAjuda);
+    clearTimeout(relogioPreview);
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -427,6 +435,7 @@ function mostrarFinal() {
 
 async function mostrarInicio() {
     clearTimeout(relogioAjuda);
+    clearTimeout(relogioPreview);
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -513,9 +522,10 @@ function entrar(novoIndice) {
         editor.codigo = progresso.codigos[etapa.id] ?? codigoAnterior(novoIndice);
         $('#estado-pagina').textContent = '';
         limparConsole();
-        palco.rodar({ ...pagina, codigo: '' });
+        const ling = linguagemAtual();
+        palco.rodar(montarPedidoPalco(pagina, ling === 'js' ? '' : editor.codigo, ling));
         depurador.limpar();
-        editor.marcarTrechos(etapa.paradas ?? []);
+        editor.marcarTrechos(ling === 'js' ? (etapa.paradas ?? []) : []);
         marcarNoCodigo();
     }
     guardar();
@@ -542,24 +552,32 @@ function marcar(id, cumprido) {
 
 function marcarNoCodigo() {
     const etapa = config.etapas[indice];
-    const prontos = objetivosNoCodigo(etapa, editor.codigo);
+    const prontos = objetivosNoCodigo(etapa, editor.codigo, linguagemAtual());
     etapa.objetivos.filter(objetivo => objetivo.padrao).forEach(objetivo => marcar(objetivo.id, prontos.includes(objetivo.id)));
 }
 
 function codigoMudou(codigo) {
     if (indice < 0) return;
     const etapa = config.etapas[indice];
+    const ling = linguagemAtual();
     progresso.codigos[etapa.id] = codigo;
     guardar();
     marcarNoCodigo();
     // A gravação é do código antigo.
     depurador.sair();
+    // Em HTML e CSS, atualiza a página ao vivo enquanto o aluno digita.
+    clearTimeout(relogioPreview);
+    if (ling !== 'js' && !executando) {
+        relogioPreview = setTimeout(() => {
+            if (!executando && indice >= 0) palco.rodar(montarPedidoPalco(pagina, editor.codigo, ling));
+        }, 300);
+    }
     // Quando o aluno para de digitar, o tutor olha se há um engano conhecido.
     clearTimeout(relogioAjuda);
     relogioAjuda = setTimeout(function() {
         if (executando || concluida) return;
         const conhecidas = { ajudas: (etapa.ajudas ?? []).filter(ajuda => ajuda.seCodigo && !ajuda.seErro) };
-        const ajuda = ajudaPara(conhecidas, editor.codigo);
+        const ajuda = ajudaPara(conhecidas, editor.codigo, '', ling);
         if (ajuda && ajuda !== ultimaAjuda) falar(ajuda, 'pensando');
         ultimaAjuda = ajuda;
     }, PAUSA_PARA_AJUDAR);
@@ -569,7 +587,9 @@ async function executar() {
     if (executando || indice < 0) return;
     const etapa = config.etapas[indice];
     if (!etapa.objetivos?.length) return;
+    const ling = linguagemAtual();
     clearTimeout(relogioAjuda);
+    clearTimeout(relogioPreview);
     executando = true;
     $('#executar').disabled = true;
     const naPagina = etapa.objetivos.filter(objetivo => !objetivo.padrao);
@@ -579,15 +599,14 @@ async function executar() {
     limparConsole();
     if (telaEstreita.matches) $('#area-pagina').scrollIntoView({ behavior: 'smooth' });
 
-    depurador.comecar({ testando: true });
+    if (ling === 'js') depurador.comecar({ testando: true });
     const respostas = new Map();
     const { fim, erro } = await palco.rodar({
-        ...pagina,
-        codigo: editor.codigo,
+        ...montarPedidoPalco(pagina, editor.codigo, ling),
         entradas: etapa.entradas ?? [],
         roteiro: etapa.roteiro ?? [],
         ritmo: poucoMovimento ? 0.3 : 1,
-        gravar: true
+        gravar: ling === 'js'
     }, {
         aoPassar: lote => depurador.receber(lote),
         aoLogar: mostrarNoConsole,
@@ -611,7 +630,7 @@ async function executar() {
     if (fim === 'travou') {
         falar('A página parou de responder. Procure uma repetição que nunca termina.', 'pensando');
     } else if (erro) {
-        const ajuda = ajudaPara({ ajudas: (etapa.ajudas ?? []).filter(item => item.seErro) }, editor.codigo, erro.mensagem);
+        const ajuda = ajudaPara({ ajudas: (etapa.ajudas ?? []).filter(item => item.seErro) }, editor.codigo, erro.mensagem, ling);
         falar(ajuda || explicarErro(erro), 'pensando');
         if (erro.linha) editor.acender([erro.linha]);
     } else {
@@ -620,7 +639,7 @@ async function executar() {
             falar('O código está certo. Falta só resolver a atividade aqui embaixo.', 'feliz');
             blocos.find(bloco => bloco.pendente())?.elemento.scrollIntoView({ block: 'center', behavior: 'smooth' });
         } else {
-            const ajuda = ajudaPara({ ajudas: (etapa.ajudas ?? []).filter(item => !item.seErro) }, editor.codigo);
+            const ajuda = ajudaPara({ ajudas: (etapa.ajudas ?? []).filter(item => !item.seErro) }, editor.codigo, '', ling);
             const recebido = respostas.get(falta.id)?.recebido ?? 'nada';
             falar(ajuda || falta.erro?.replaceAll('{recebido}', recebido.replaceAll('`', "'")) || `Ainda falta: ${falta.texto}`, 'pensando');
         }

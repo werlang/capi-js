@@ -17,8 +17,8 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), suporte a exercício único e lista de exercícios (`tipo: "lista"`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
 | `js/inicio.js` | Tela inicial voltada ao professor: guia didático em 4 passos (preparar exercício, copiar `PROMPT.md`, testar/conferir JSON ou lista via upload/clipboard/paste, montador de listas em arquivo único e gerador de links/iframe) e catálogo de exemplos. |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
-| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |
-| `js/regras.js` | Validação e regras **puras** (sem DOM): `validarConfig`, `ehLista`, `validarLista`, `validarEntrada`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
+| `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `montarPedidoPalco`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |
+| `js/regras.js` | Validação e regras **puras** (sem DOM): `LINGUAGENS`, `validarConfig`, `ehLista`, `validarLista`, `validarEntrada`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
 | `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts allow-modals">` via `srcdoc` e controla o retrato do passo a passo. |
 | `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação, suporte a `alert`/`prompt`/`confirm` (simulados no teste automático e nativos com limite na interação livre), execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
 | `js/rastreador.js` | Instrumentação sintática do JS do aluno (preservando contagem de linhas) para gravação passo a passo e inspeção de variáveis. |
@@ -56,13 +56,13 @@ Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`
 Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
 
 - **Raiz obrigatória:** `versao === 1`, `titulo`, `abertura`, `final.fala`, `etapas` (array não vazio).
-- **Raiz opcional:** `tutor.nome`, `html` (string não vazia quando presente), `css` (string), `base` (string), `pagina` (string não vazia), `alturaPagina`.
+- **Raiz opcional:** `linguagem` (`'js' | 'html' | 'css'`, padrão `'js'`), `tutor.nome`, `html` (string não vazia quando presente; opcional quando `linguagem === 'html'`), `css` (string), `js` (string, JS fixo de apoio em HTML/CSS), `base` (string), `pagina` (string não vazia), `alturaPagina`.
 - **Etapa:** `id` único (estável após publicação), `titulo`, `aprende`, `fala`, `vitoria`, ao menos `blocos` ou `objetivos`.
 - **Etapa com objetivos:** exige `solucao` e `dicas` não vazio; cada objetivo exige `id`, `texto` e **exatamente um** entre `padrao` (regex) ou verificação no `roteiro` (que exige `erro`).
 - **Ajudas:** exigem `fala` e ao menos uma condição (`seCodigo`, `seFalta`, `seErro`), todas regexes válidas. Nenhuma ajuda sem `seErro` deve disparar contra `etapa.solucao`.
 - **Blocos:** `TIPOS_BLOCO = ['info', 'quiz', 'aposta', 'animacao', 'ordenar', 'experimento']`. `correta` é 0-based; `linha` em `animacao` é 1-based. Etapas com `objetivos` aceitam apenas `BLOCOS_COM_CODIGO` (`info`, `aposta`); blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) são exclusivos de etapas standalone (sem `objetivos`), que exigem ao menos um `quiz` ou `ordenar` (`BLOCOS_QUE_CONCLUEM`).
 - **Paradas:** `etapa.paradas` deve ser array de strings não vazias em etapa com objetivos.
-- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console']`. Etapas podem opcionalmente declarar `entradas` (array de `string | number | boolean | null`) para `prompt()`/`confirm()` no teste automático.
+- **Roteiro:** `ACOES = ['clicar', 'digitar', 'escolher', 'tecla', 'esperar', 'responder']`; `VERIFICACOES = ['texto', 'valor', 'quantidade', 'existe', 'classe', 'visivel', 'expressao', 'alerta', 'console', 'estilo', 'atributo']`. Etapas podem opcionalmente declarar `entradas` (array de `string | number | boolean | null`) para `prompt()`/`confirm()` no teste automático.
 
 ## 4. Segurança e sandbox
 

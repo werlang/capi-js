@@ -330,6 +330,8 @@ export function corredor(dados) {
         if (passo.verifica === 'texto') return elemento.textContent.trim().replace(/\s+/g, ' ');
         if (passo.verifica === 'valor') return elemento.value;
         if (passo.verifica === 'classe') return [...elemento.classList];
+        if (passo.verifica === 'estilo') return getComputedStyle(elemento).getPropertyValue(passo.propriedade).trim();
+        if (passo.verifica === 'atributo') return elemento.getAttribute(passo.atributo);
         return elemento.checkVisibility();
     }
 

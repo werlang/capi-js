@@ -71,7 +71,7 @@ async function copiarTexto(texto) {
 function criarPasso1() {
     const lista = criarListaTexto([
         '**O que você pode enviar:** PDF do enunciado, link (GitHub, CodePen ou página web), texto/código colado ou pasta com HTML, CSS e JS.',
-        '**O que funciona no tutor:** JavaScript de navegador em arquivo único (DOM, eventos, condições, laços, arrays, formulários e também `alert`, `prompt` e `confirm`).',
+        '**O que funciona no tutor:** JavaScript (incluindo `alert`, `prompt`, `confirm` e `console.log`), **HTML** e **CSS** com prévia ao vivo no navegador.',
         '**O que simplificar antes:** `fetch`, PHP, banco de dados e `import`/`export` não rodam no ambiente isolado.',
         '**Conte o contexto da turma:** semestre, tempo de aula, o que os alunos já sabem e o foco principal do exercício.'
     ]);
@@ -471,7 +471,7 @@ function criarMontadorLista({ falar, abrirDeTexto }) {
                     continue;
                 }
                 if (ehLista(lido)) {
-                    const semHtml = lido.exercicios.find(ex => !(typeof ex.html === 'string' && ex.html.trim()));
+                    const semHtml = lido.exercicios.find(ex => ex.linguagem !== 'html' && !(typeof ex.html === 'string' && ex.html.trim()));
                     if (semHtml) {
                         erros.push(`${arquivo.name}: o exercício "${semHtml.titulo}" precisa do campo "html" embutido.`);
                         continue;
@@ -479,7 +479,7 @@ function criarMontadorLista({ falar, abrirDeTexto }) {
                     exercicios.push(...lido.exercicios);
                     adicionados += lido.exercicios.length;
                 } else {
-                    if (!(typeof lido.html === 'string' && lido.html.trim())) {
+                    if (lido.linguagem !== 'html' && !(typeof lido.html === 'string' && lido.html.trim())) {
                         erros.push(`${arquivo.name}: precisa do campo "html" embutido para funcionar dentro da lista.`);
                         continue;
                     }

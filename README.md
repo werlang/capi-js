@@ -1,6 +1,6 @@
 # Tutor JS
 
-O **Tutor JS** transforma um exercício de JavaScript em um tutorial guiado no navegador. O aluno constrói a solução em etapas curtas, com explicações, quizzes, animações, feedback automático, painel de variáveis, pontos de parada e execução passo a passo.
+O **Tutor JS** transforma um exercício de **JavaScript, HTML ou CSS** em um tutorial guiado no navegador. O aluno constrói a solução em etapas curtas, com explicações, quizzes, animações, feedback automático, prévia ao vivo (em HTML/CSS), console integrado, painel de variáveis, pontos de parada e execução passo a passo (em JS).
 
 O sistema é 100% estático (HTML, CSS e JavaScript puro). Ele não precisa de servidor, banco de dados ou instalação no computador do laboratório — funciona direto no **GitHub Pages**.
 

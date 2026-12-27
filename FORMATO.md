@@ -21,10 +21,12 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 | Campo | Obrigatório | O que é |
 |---|---|---|
 | `versao` | sim | Sempre `1`. |
+| `linguagem` | não | `"js"` (padrão), `"html"` ou `"css"`. Em `"html"` e `"css"`, a página atualiza ao vivo enquanto o aluno digita e o depurador/variáveis ficam ocultos. |
 | `titulo` | sim | Nome do exercício. |
 | `tutor.nome` | não | Nome do personagem. O padrão é Capi. |
-| `html` | no modo autônomo | HTML completo da página do exercício. Scripts originais são ignorados pelo motor. |
-| `css` | não | CSS da página do exercício (injetado em `<style>`). |
+| `html` | no modo autônomo (exceto `linguagem: "html"`) | HTML completo da página do exercício. Scripts originais são ignorados pelo motor. |
+| `css` | não | CSS da página do exercício (injetado em `<style>`). Em `linguagem: "css"`, o código do aluno é anexado depois dele. |
+| `js` | não | JavaScript fixo de apoio para exercícios de `linguagem: "html"` ou `"css"`. |
 | `base` | não | URL base usada em `<base href="...">` para imagens/ativos relativos. |
 | `pagina` | não | Caminho do HTML no modo em pasta. O padrão é `index.html`. |
 | `alturaPagina` | não | Altura, em pixels, da amostra na abertura. |
@@ -105,6 +107,8 @@ Verificações, sempre com `objetivo` e com `igual` ou `contem`:
 | `expressao` | Resultado de um JavaScript, em `expressao`. Ex.: `"somar(2, 3)"` com `"igual": 5` |
 | `alerta` | Texto exibido por `alert()`. Sem `indice`, olha o último alerta; com `indice` (0-based), olha um alerta específico |
 | `console` | Texto enviado por `console.log`/`info`/`warn`/`error`. Sem `indice`, junta todas as mensagens com `\n`; com `indice` (0-based), olha uma mensagem específica |
+| `estilo` | Valor computado (`getComputedStyle`) da propriedade CSS indicada em `propriedade` (ex.: `"display"` com `"igual": "flex"`; cores retornam em `rgb(...)`) |
+| `atributo` | Valor do atributo HTML indicado em `atributo` (ex.: `"href"` com `"igual": "https://exemplo.com"`) |
 
 `alvo` é um seletor CSS. Quando ele acha vários elementos, `indice` escolhe qual, a partir do 0.
 

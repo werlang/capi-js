@@ -14,7 +14,8 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `tutor.css` | Tokens CSS (`:root`), layout responsivo (`@media (max-width: 860px)`), estilos do carregador, editor, depurador e modo `.embutido`. |
 | `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
-| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), suporte a exercício único e lista de exercícios (`tipo: "lista"`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), suporte a exercício único, lista de exercícios (`tipo: "lista"`) e **Editor livre** (`?livre`, com dados de `js/livre.js`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
+| `js/livre.js` | Dados e helpers **puros** (sem DOM) do Editor livre: `HTML_BASE_LIVRE`, `CSS_BASE_LIVRE`, `EXEMPLOS_LIVRE`, `COLA_RAPIDA`, `extrairIdsHtml`, `dicaContextual`. |
 | `js/inicio.js` | Tela inicial com 3 abas: **Conhecer** (apresentação didática no tom da Capi), **Sou aluno** (`?aluno`: upload/colar limpo, guia para montar `tutor.json` com IA e exemplos) e **Sou professor** (`?professor`: assistente guiado em 4 passos, conferência direta por arquivo, montador de listas e gerador de links/iframe). |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
 | `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `montarPedidoPalco`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |

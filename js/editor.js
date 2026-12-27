@@ -43,6 +43,7 @@ export class Editor {
     #lugar;
     #aoMudar;
     #aoExecutar;
+    #aoCursor;
     #folha;
     #cm = null;
     #campo = criar('textarea');
@@ -57,10 +58,11 @@ export class Editor {
     /** Linhas com ponto de parada. */
     pontos = new Set();
 
-    constructor(lugar, { aoMudar, aoExecutar }) {
+    constructor(lugar, { aoMudar, aoExecutar, aoCursor }) {
         this.#lugar = lugar;
         this.#aoMudar = aoMudar;
         this.#aoExecutar = aoExecutar;
+        this.#aoCursor = aoCursor;
         this.#campo.spellcheck = false;
         this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM.js);
         this.#campo.setAttribute('autocapitalize', 'off');
@@ -94,6 +96,18 @@ export class Editor {
             }
         });
         this.#campo.addEventListener('blur', () => { this.#soltarTab = false; });
+        const avisarCursor = () => {
+            if (!this.#aoCursor) return;
+            const inicio = this.#campo.selectionStart ?? 0;
+            const fim = this.#campo.selectionEnd ?? inicio;
+            const valor = this.#campo.value;
+            const selecao = fim > inicio ? valor.slice(inicio, fim) : '';
+            const linhaInicio = valor.lastIndexOf('\n', inicio - 1) + 1;
+            const linhaFim = valor.indexOf('\n', inicio);
+            const linha = valor.slice(linhaInicio, linhaFim === -1 ? valor.length : linhaFim);
+            this.#aoCursor({ selecao, linha });
+        };
+        ['select', 'keyup', 'click'].forEach(evento => this.#campo.addEventListener(evento, avisarCursor));
 
         this.#ativarCodeMirror();
     }
@@ -114,7 +128,8 @@ export class Editor {
                     this.#aoMudar(novoCodigo);
                 },
                 aoExecutar: () => this.#aoExecutar(),
-                aoAlternarPonto: linha => this.alternarPonto(linha)
+                aoAlternarPonto: linha => this.alternarPonto(linha),
+                aoCursor: this.#aoCursor
             });
             this.#cm = cm;
             this.#folha.remove();
@@ -137,6 +152,16 @@ export class Editor {
             this.#syncMarcas();
         } else {
             this.#pintar();
+        }
+    }
+
+    /** Insere texto na posição do cursor (ou substitui a seleção atual) e foca o editor. */
+    inserir(texto) {
+        if (this.#cm) {
+            this.#cm.inserir(texto);
+        } else {
+            this.#campo.focus();
+            this.#inserir(texto);
         }
     }
 

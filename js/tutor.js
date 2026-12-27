@@ -9,13 +9,14 @@ import { explicarErro } from './erros.js';
 import { Palco } from './palco.js';
 import { conferirLista, conferirTutorial } from './conferencia.js';
 import { montarInicio } from './inicio.js';
+import { COLA_RAPIDA, CSS_BASE_LIVRE, EXEMPLOS_LIVRE, HTML_BASE_LIVRE, dicaContextual, extrairIdsHtml } from './livre.js';
 
 const $ = seletor => document.querySelector(seletor);
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const telaEstreita = matchMedia('(max-width: 860px)');
 const PAUSA_PARA_AJUDAR = 6000;
 
-const editor = new Editor($('#editor'), { aoMudar: codigoMudou, aoExecutar: executar });
+const editor = new Editor($('#editor'), { aoMudar: codigoMudou, aoExecutar: executar, aoCursor: cursorMudou });
 const capi = new Capi($('#capi'), { calmo: poucoMovimento });
 const palco = new Palco($('#pagina'));
 const depurador = new Depurador({ editor, palco, controles: $('#depurador'), variaveis: $('#variaveis') });
@@ -23,64 +24,15 @@ const depurador = new Depurador({ editor, palco, controles: $('#depurador'), var
 let embutido = false;
 let modoLivre = false;
 let linguagemLivre = 'js';
-let htmlLivre = '<h1 id="titulo">Olá!</h1>\n<p id="saida">O resultado aparece aqui.</p>\n<button id="botao">Clique aqui</button>';
+let htmlLivre = HTML_BASE_LIVRE;
+let relogioDica;
+let caixaDicaLivre = null;
 let listaAtual = null;
 let indiceExercicio = -1;
 let config;
 let pagina;
 let chave;
 let progresso = { feitas: [], codigos: {}, atual: null };
-
-const CSS_BASE_LIVRE = 'body{margin:0;padding:18px;font:16px/1.5 system-ui,sans-serif;color:#18302b}button{padding:8px 14px;border:0;border-radius:8px;background:#14784a;color:#fff;font:inherit;cursor:pointer}';
-const EXEMPLO_LIVRE = {
-    js: [
-        'let cliques = 0;',
-        'const saida = document.querySelector(\'#saida\');',
-        'const botao = document.querySelector(\'#botao\');',
-        '',
-        'function mostrarContagem() {',
-        '    cliques = cliques + 1;',
-        '    saida.textContent = `Você clicou ${cliques} vez(es).`;',
-        '    console.log(\'cliques:\', cliques);',
-        '}',
-        '',
-        'botao.addEventListener(\'click\', mostrarContagem);',
-        'console.log(\'Pronto! Clique no botão ao lado.\');'
-    ].join('\n'),
-    html: [
-        '<main style="font-family: system-ui, sans-serif; padding: 18px;">',
-        '    <h1>Minha página HTML</h1>',
-        '    <p>Edite este código e veja o resultado mudar na hora.</p>',
-        '    <ul>',
-        '        <li>Item 1</li>',
-        '        <li>Item 2</li>',
-        '    </ul>',
-        '</main>'
-    ].join('\n'),
-    css: [
-        'body {',
-        '    margin: 0;',
-        '    padding: 20px;',
-        '    font-family: system-ui, sans-serif;',
-        '    background: #f1f5f3;',
-        '    color: #18302b;',
-        '}',
-        '',
-        '#titulo {',
-        '    color: #14784a;',
-        '}',
-        '',
-        '#botao {',
-        '    padding: 10px 16px;',
-        '    border: 0;',
-        '    border-radius: 10px;',
-        '    background: #14784a;',
-        '    color: #ffffff;',
-        '    font: inherit;',
-        '    cursor: pointer;',
-        '}'
-    ].join('\n')
-};
 
 // Estado da etapa aberta.
 let indice = -1;
@@ -169,6 +121,8 @@ async function iniciar() {
 
 async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInline = false, conferir = false }) {
     modoLivre = false;
+    clearTimeout(relogioDica);
+    caixaDicaLivre = null;
     listaAtual = { config: novaLista, idOrigem, base, exigirHtmlInline };
     indiceExercicio = -1;
     config = undefined;
@@ -287,6 +241,8 @@ async function abrirExercicioDaLista(i) {
 
 async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCustomizada = '', conferir = false }) {
     modoLivre = false;
+    clearTimeout(relogioDica);
+    caixaDicaLivre = null;
     config = novoConfig;
     pagina = novaPagina;
     document.title = `${config.titulo} | CapiJs`;
@@ -501,6 +457,8 @@ function mostrarFinal() {
 async function mostrarInicio() {
     clearTimeout(relogioAjuda);
     clearTimeout(relogioPreview);
+    clearTimeout(relogioDica);
+    caixaDicaLivre = null;
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -578,9 +536,9 @@ function paginaLivre() {
 function lerRascunhoLivre(ling) {
     try {
         const salvo = localStorage.getItem(`tutor:livre:${ling}`);
-        return salvo !== null ? salvo : EXEMPLO_LIVRE[ling];
+        return salvo !== null ? salvo : (EXEMPLOS_LIVRE[ling]?.[0]?.codigo ?? '');
     } catch {
-        return EXEMPLO_LIVRE[ling];
+        return EXEMPLOS_LIVRE[ling]?.[0]?.codigo ?? '';
     }
 }
 
@@ -592,9 +550,24 @@ function salvarRascunhoLivre(ling, texto) {
     }
 }
 
+function cursorMudou({ selecao, linha }) {
+    if (!modoLivre || !caixaDicaLivre) return;
+    clearTimeout(relogioDica);
+    relogioDica = setTimeout(() => {
+        if (!modoLivre || !caixaDicaLivre) return;
+        const dica = dicaContextual({ selecao, linha }, linguagemLivre);
+        if (!dica) return;
+        caixaDicaLivre.replaceChildren(
+            escrever(criar('span', 'dica-tag'), dica.titulo),
+            escrever(criar('p'), dica.texto)
+        );
+    }, 200);
+}
+
 function abrirModoLivre(lingInicial = 'js') {
     clearTimeout(relogioAjuda);
     clearTimeout(relogioPreview);
+    clearTimeout(relogioDica);
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -626,6 +599,7 @@ function abrirModoLivre(lingInicial = 'js') {
     depurador.limpar();
     document.body.classList.remove('sem-codigo', 'sem-tutorial');
 
+    // 1. Seletor de linguagem.
     const seletor = criar('div', 'seletor-linguagem');
     seletor.setAttribute('role', 'group');
     seletor.setAttribute('aria-label', 'Escolha a linguagem do editor livre');
@@ -639,14 +613,50 @@ function abrirModoLivre(lingInicial = 'js') {
     });
     seletor.append(...botoesLing.map(item => item.botao));
 
-    const blocoHtml = criar('details', 'bloco bloco-info');
-    blocoHtml.append(criar('summary', '', 'HTML da página (opcional)'));
+    // 2. Cartão de dica contextual ao vivo.
+    caixaDicaLivre = criar('div', 'dica-contextual');
+    caixaDicaLivre.setAttribute('role', 'status');
+    const resetarDica = () => {
+        caixaDicaLivre.replaceChildren(
+            criar('span', 'dica-tag', 'Dica contextual'),
+            escrever(criar('p'), 'Selecione um trecho ou clique numa linha do editor para eu explicar o que ela faz.')
+        );
+    };
+
+    // 3. Exemplos rápidos por tema.
+    const secaoExemplos = criar('section', 'bloco secao-livre');
+    const listaExemplos = criar('div', 'chips-livres');
+    secaoExemplos.append(criar('h3', '', 'Exemplos rápidos'), listaExemplos);
+
+    // 4. Elementos da página (IDs clicáveis) + HTML editável.
+    const secaoElementos = criar('section', 'bloco secao-livre');
+    const chipsIds = criar('div', 'chips-livres');
+    const detalheHtml = criar('details', 'detalhe-livre');
+    detalheHtml.append(criar('summary', '', 'Editar HTML da página'));
     const campoHtml = criar('textarea', 'html-livre');
     campoHtml.rows = 5;
     campoHtml.value = htmlLivre;
     campoHtml.setAttribute('aria-label', 'HTML base da página no editor livre');
+    const atualizarChipsIds = () => {
+        const ids = extrairIdsHtml(htmlLivre);
+        if (!ids.length) {
+            chipsIds.replaceChildren(criar('span', 'nota-passo', 'Nenhum id encontrado no HTML.'));
+            return;
+        }
+        chipsIds.replaceChildren(...ids.map(seletorId => {
+            const btn = criarBotao(seletorId, 'chip-acao mono', () => {
+                const trecho = linguagemLivre === 'css'
+                    ? `${seletorId} {\n    \n}\n`
+                    : `document.querySelector('${seletorId}')`;
+                editor.inserir(trecho);
+            });
+            btn.title = linguagemLivre === 'css' ? `Inserir seletor ${seletorId}` : `Inserir document.querySelector('${seletorId}')`;
+            return btn;
+        }));
+    };
     campoHtml.addEventListener('input', () => {
         htmlLivre = campoHtml.value;
+        atualizarChipsIds();
         clearTimeout(relogioPreview);
         relogioPreview = setTimeout(() => {
             if (modoLivre && linguagemLivre !== 'html') {
@@ -654,16 +664,51 @@ function abrirModoLivre(lingInicial = 'js') {
             }
         }, 300);
     });
-    blocoHtml.append(campoHtml);
+    detalheHtml.append(campoHtml);
+    secaoElementos.append(criar('h3', '', 'Elementos da página'), chipsIds, detalheHtml);
 
+    // 5. Cola rápida da linguagem.
+    const blocoCola = criar('details', 'bloco bloco-info');
+    const listaCola = criar('div', 'cola-lista');
+    blocoCola.append(criar('summary', '', 'Cola rápida'), listaCola);
+
+    // 6. Dicas de depuração (JS).
     const blocoDicas = criar('details', 'bloco bloco-info');
     blocoDicas.append(
         criar('summary', '', 'Dicas de depuração'),
         escrever(
             criar('p'),
-            'Em **JavaScript**, clique no número da linha (ou aperte **F9**) para marcar um ponto de parada. Use **Passo a passo** para acompanhar cada linha e o painel **Variáveis** — e `console.log()` aparece no **Console** abaixo da página.'
+            'Clique no número da linha (ou aperte **F9**) para marcar um ponto de parada. Use **Passo a passo** para acompanhar cada linha e o painel **Variáveis** — e `console.log()` aparece no **Console** abaixo da página.'
         )
     );
+
+    const preencherListasDaLinguagem = ling => {
+        listaExemplos.replaceChildren(...(EXEMPLOS_LIVRE[ling] ?? []).map(ex => (
+            criarBotao(ex.titulo, 'chip-acao', () => {
+                editor.codigo = ex.codigo;
+                salvarRascunhoLivre(ling, ex.codigo);
+                limparConsole();
+                depurador.limpar();
+                if (ling !== 'js') {
+                    palco.rodar(montarPedidoPalco(paginaLivre(), ex.codigo, ling));
+                } else {
+                    falar(`Exemplo **${ex.titulo}** carregado! Clique em **Executar** ou **Passo a passo** para ver funcionando.`);
+                }
+            })
+        )));
+
+        listaCola.replaceChildren(...(COLA_RAPIDA[ling] ?? []).map(item => {
+            const card = criar('div', 'cola-item');
+            const topo = criar('div', 'cola-topo');
+            topo.append(
+                criar('strong', '', item.titulo),
+                criarBotao('Inserir', 'botao pequeno', () => editor.inserir(item.codigo))
+            );
+            const pre = criar('pre', 'cola-codigo', item.codigo);
+            card.append(topo, pre);
+            return card;
+        }));
+    };
 
     const trocarLinguagemLivre = (ling, { salvarAtual = true } = {}) => {
         if (salvarAtual) salvarRascunhoLivre(linguagemLivre, editor.codigo);
@@ -674,7 +719,11 @@ function abrirModoLivre(lingInicial = 'js') {
         document.body.classList.toggle('sem-depurador', ling !== 'js');
         editor.definirLinguagem(ling);
         $('#area-codigo .barra h2').textContent = ARQUIVO_POR_LINGUAGEM[ling] ?? 'script.js';
-        blocoHtml.hidden = ling === 'html';
+        secaoElementos.hidden = ling === 'html';
+        blocoDicas.hidden = ling !== 'js';
+        preencherListasDaLinguagem(ling);
+        atualizarChipsIds();
+        resetarDica();
         editor.codigo = lerRascunhoLivre(ling);
         limparConsole();
         depurador.limpar();
@@ -682,16 +731,9 @@ function abrirModoLivre(lingInicial = 'js') {
         palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, ling));
     };
 
-    $('#conteudo').append(seletor, blocoHtml, blocoDicas);
+    $('#conteudo').append(seletor, caixaDicaLivre, secaoExemplos, secaoElementos, blocoCola, blocoDicas);
     $('#acoes').append(
-        criarBotao('Carregar exemplo', 'botao', () => {
-            editor.codigo = EXEMPLO_LIVRE[linguagemLivre];
-            salvarRascunhoLivre(linguagemLivre, editor.codigo);
-            if (linguagemLivre !== 'js') {
-                palco.rodar(montarPedidoPalco(paginaLivre(), editor.codigo, linguagemLivre));
-            }
-        }),
-        criarBotao('Limpar', 'botao discreto', () => {
+        criarBotao('Limpar', 'botao', () => {
             editor.codigo = '';
             salvarRascunhoLivre(linguagemLivre, '');
             limparConsole();

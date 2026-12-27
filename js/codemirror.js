@@ -47,7 +47,8 @@ export async function criarEditorCodeMirror(lugar, {
     acesas = [],
     aoMudar,
     aoExecutar,
-    aoAlternarPonto
+    aoAlternarPonto,
+    aoCursor
 }) {
     const [
         { Compartment, RangeSet, RangeSetBuilder, StateEffect, StateField },
@@ -253,6 +254,12 @@ export async function criarEditorCodeMirror(lugar, {
                 if (!silenciar && update.docChanged) {
                     aoMudar?.(update.state.doc.toString());
                 }
+                if (aoCursor && (update.selectionSet || update.docChanged)) {
+                    const { from, to } = update.state.selection.main;
+                    const selecao = from !== to ? update.state.sliceDoc(from, to) : '';
+                    const linha = update.state.doc.lineAt(from).text;
+                    aoCursor({ selecao, linha });
+                }
             }),
             EditorView.contentAttributes.of({
                 spellcheck: 'false',
@@ -287,6 +294,14 @@ export async function criarEditorCodeMirror(lugar, {
         definirLinguagem(novaLinguagem) {
             linguagemAtual = novaLinguagem;
             view.dispatch({ effects: compartimentoLinguagem.reconfigure(extensaoLinguagem(novaLinguagem)) });
+        },
+        inserir(texto) {
+            const { from, to } = view.state.selection.main;
+            view.dispatch({
+                changes: { from, to, insert: texto },
+                selection: { anchor: from + texto.length }
+            });
+            view.focus();
         },
         atualizarMarcas,
         destruir: () => view.destroy()

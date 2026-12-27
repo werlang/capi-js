@@ -94,7 +94,7 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 
 .seletor-perfil {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(3, 1fr);
     gap: 6px;
     padding: 6px;
     border: 1px solid var(--borda);
@@ -124,6 +124,105 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
         box-shadow: 0 2px 10px rgb(24 48 43 / 0.08);
         strong { color: var(--verde); }
     }
+}
+
+.fluxo-inicio, .apresentacao {
+    display: grid;
+    gap: 20px;
+}
+
+.grade-perfis {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.cartao-perfil {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 18px;
+    border: 2px solid var(--borda);
+    border-radius: 16px;
+    background: var(--papel);
+    transition: border-color 0.2s, box-shadow 0.2s;
+
+    h3 { font-size: 1.08rem; }
+    p { color: var(--tinta-fraca); font-size: 0.94rem; }
+    .botao { margin-top: auto; width: 100%; }
+    &:hover { border-color: var(--verde); box-shadow: 0 4px 14px rgb(24 48 43 / 0.08); }
+}
+
+.secao-landing {
+    display: grid;
+    gap: 12px;
+
+    h2 { font-size: 1.15rem; }
+}
+
+.grade-pilares {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+}
+
+.pilar {
+    display: grid;
+    gap: 8px;
+    padding: 14px;
+    border: 1px solid var(--borda);
+    border-radius: 14px;
+    background: var(--papel-2);
+    font-size: 0.92rem;
+
+    p { color: var(--tinta-fraca); }
+}
+
+.pilar-topo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    h3 { font-size: 0.96rem; }
+}
+
+.pilar-num {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: 26px;
+    height: 26px;
+    border-radius: 8px;
+    background: var(--verde);
+    color: #fff;
+    font-size: 0.82rem;
+    font-weight: 750;
+}
+
+.chips-recursos {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.chip {
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--verde-claro);
+    color: var(--verde);
+    font-size: 0.85rem;
+    font-weight: 650;
+}
+
+.chamada-exemplo {
+    display: grid;
+    gap: 10px;
+    padding: 18px;
+    border: 2px solid #b7dec9;
+    border-radius: 16px;
+    background: #f2fbf6;
+
+    h2 { font-size: 1.1rem; }
 }
 
 .fluxo-aluno, .fluxo-professor {
@@ -300,6 +399,8 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
 }
 
 @media (max-width: 600px) {
+    .seletor-perfil { grid-template-columns: 1fr; }
+    .grade-perfis, .grade-pilares { grid-template-columns: 1fr; }
     .trilha-professor { grid-template-columns: 1fr 1fr; }
     .grade-dicas, .opcoes-entrega { grid-template-columns: 1fr; }
 }

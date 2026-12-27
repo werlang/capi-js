@@ -15,7 +15,7 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `capi.css` | Cores, articulações, humores e animações da Capi (o SVG `#capi` fica no `index.html`). |
 | `catalogo.json` | Lista opcional de exemplos prontos (`[{ pasta, titulo, assunto }]`) exibida abaixo do carregador na tela inicial. |
 | `js/tutor.js` | Orquestrador de UI: boot via URL ou tela inicial (`js/inicio.js`), suporte a exercício único e lista de exercícios (`tipo: "lista"`), fluxo de etapas, progresso em `localStorage`, dicas e diploma. |
-| `js/inicio.js` | Tela inicial com abas separadas **Sou aluno** (upload/colar limpo + exemplos) e **Sou professor** (`?professor`: guia em 4 passos, conferência direta por arquivo, montador de listas e gerador de links/iframe). |
+| `js/inicio.js` | Tela inicial com 3 abas: **Conhecer** (apresentação didática no tom da Capi), **Sou aluno** (`?aluno`: upload/colar limpo + exemplos) e **Sou professor** (`?professor`: assistente guiado em 4 passos, conferência direta por arquivo, montador de listas e gerador de links/iframe). |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
 | `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `montarPedidoPalco`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |
 | `js/regras.js` | Validação e regras **puras** (sem DOM): `LINGUAGENS`, `validarConfig`, `ehLista`, `validarLista`, `validarEntrada`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
@@ -38,7 +38,7 @@ Resolvido por `js/carregador.js` a partir de `location.search` e `location.href`
 
 | Query string | Comportamento |
 |---|---|
-| *(nenhuma ou `?professor`)* | Abre a tela inicial (`mostrarInicio()` / `js/inicio.js`) com abas **Sou aluno** e **Sou professor** (`?professor` ou `?modo=professor` abre direto a aba de autoria). |
+| *(nenhuma, `?aluno` ou `?professor`)* | Abre a tela inicial (`mostrarInicio()` / `js/inicio.js`) com as abas **Conhecer** (padrão), **Sou aluno** (`?aluno`/`?modo=aluno`) e **Sou professor** (`?professor`/`?modo=professor`). |
 | `?json=<url>` ou `?url=<url>` | Normaliza URL (`http:`/`https:` apenas; `github.com/<owner>/<repo>/blob/<ref>/<path>` → `raw.githubusercontent.com/...`), busca JSON, valida e abre. |
 | `?exercicio=<pasta\|url>` | Se URL `http(s)`, garante barra final e busca `<url>/tutor.json`. Se caminho relativo, valida `/^[\w.-]+(\/[\w.-]+)*$/` sem `..` e resolve relativo à raiz do `tutor-js` (não `../`). |
 | `?embed=1` *(ou `window.self !== window.top`)* | Ativa `body.embutido`. |

@@ -1,7 +1,7 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, chaveProgressoLista, ehModoProfessor, montarPaginaDoConfig, montarPedidoPalco, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, montarPaginaDoConfig, montarPedidoPalco, resolverModoInicio, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
@@ -455,7 +455,30 @@ async function mostrarInicio() {
     $('#lista').hidden = true;
     document.body.classList.add('sem-codigo', 'sem-tutorial');
 
-    const modoInicial = ehModoProfessor(location.search) ? 'professor' : 'aluno';
+    const modoInicial = resolverModoInicio(location.search);
+    const CABECALHOS = {
+        inicio: {
+            tituloPagina: 'Tutor JS',
+            nome: 'Tutor JS',
+            titulo: 'Aprenda código um passo de cada vez',
+            contagem: 'Tutoriais guiados de JS, HTML e CSS no navegador',
+            url: location.pathname
+        },
+        aluno: {
+            tituloPagina: 'Tutor JS · Aluno',
+            nome: 'Tutor JS · Aluno',
+            titulo: 'Abrir um exercício',
+            contagem: 'Pratique JS, HTML e CSS passo a passo',
+            url: `${location.pathname}?aluno`
+        },
+        professor: {
+            tituloPagina: 'Tutor JS · Professor',
+            nome: 'Tutor JS · Professor',
+            titulo: 'Crie e compartilhe tutoriais',
+            contagem: 'Assistente em 4 passos e montador de listas',
+            url: `${location.pathname}?professor`
+        }
+    };
     await montarInicio({
         conteudo: $('#conteudo'),
         falar,
@@ -463,13 +486,13 @@ async function mostrarInicio() {
         buscarTexto,
         modoInicial,
         aoTrocarModo(modo) {
-            const ehProf = modo === 'professor';
-            document.title = ehProf ? 'Tutor JS · Professor' : 'Tutor JS';
-            $('#nome-exercicio').textContent = ehProf ? 'Tutor JS · Professor' : 'Tutor JS';
-            $('#titulo').textContent = ehProf ? 'Crie e compartilhe tutoriais' : 'Abrir um exercício';
-            $('#contagem').textContent = ehProf ? 'Guia em 4 passos e montador de listas' : 'Pratique JS, HTML e CSS passo a passo';
+            const cabecalho = CABECALHOS[modo] ?? CABECALHOS.inicio;
+            document.title = cabecalho.tituloPagina;
+            $('#nome-exercicio').textContent = cabecalho.nome;
+            $('#titulo').textContent = cabecalho.titulo;
+            $('#contagem').textContent = cabecalho.contagem;
             try {
-                history.replaceState(null, '', ehProf ? `${location.pathname}?professor` : location.pathname);
+                history.replaceState(null, '', cabecalho.url);
             } catch {
                 // Em contextos restritos, apenas troca a aba visualmente.
             }

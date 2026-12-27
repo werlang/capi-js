@@ -5,17 +5,18 @@ import { ehLista, validarEntrada } from './regras.js';
 const MODELO_PEDIDO = 'Turma de 1º semestre, 1h30 de aula. Já viram querySelector e textContent; o foco hoje é eventos e if. Quero etapas curtas e incrementais, separando explicação de prática. Segue o exercício:';
 
 /**
- * Monta a tela inicial do Tutor JS com dois fluxos separados:
+ * Monta a tela inicial do Tutor JS com três abas claras:
+ * - **Conhecer**: apresentação didática do projeto no tom da Capi (o que é, para quem é e como funciona).
  * - **Sou aluno**: interface limpa para abrir um exercício/lista `.json` ou testar um exemplo pronto.
- * - **Sou professor**: guia didático em 4 passos (preparar, gerar com IA, conferir soluções e montar/compartilhar listas).
+ * - **Sou professor**: assistente guiado em 4 passos (preparar, gerar com IA, conferir soluções e montar/compartilhar listas).
  *
  * @param {{
  *   conteudo: HTMLElement,
  *   falar: (texto: string, humor?: string) => void,
  *   abrirDeTexto: (texto: string, opcoes: { conferir?: boolean, mostrarErro: (lista: string[], aviso?: string) => void }) => Promise<void>,
  *   buscarTexto: (url: string) => Promise<string>,
- *   modoInicial?: 'aluno' | 'professor',
- *   aoTrocarModo?: (modo: 'aluno' | 'professor') => void
+ *   modoInicial?: 'inicio' | 'aluno' | 'professor',
+ *   aoTrocarModo?: (modo: 'inicio' | 'aluno' | 'professor') => void
  * }} opcoes
  */
 export async function montarInicio({
@@ -23,12 +24,12 @@ export async function montarInicio({
     falar,
     abrirDeTexto,
     buscarTexto,
-    modoInicial = 'aluno',
+    modoInicial = 'inicio',
     aoTrocarModo
 }) {
     const seletor = criar('div', 'seletor-perfil');
     seletor.setAttribute('role', 'tablist');
-    seletor.setAttribute('aria-label', 'Escolha como usar o Tutor JS');
+    seletor.setAttribute('aria-label', 'Escolha como explorar o Tutor JS');
 
     const criarAba = (id, painelId, titulo, subtitulo) => {
         const botao = criar('button', 'aba-perfil');
@@ -40,9 +41,15 @@ export async function montarInicio({
         return botao;
     };
 
+    const abaInicio = criarAba('aba-inicio', 'painel-inicio', 'Conhecer', 'O que é o Tutor JS');
     const abaAluno = criarAba('aba-aluno', 'painel-aluno', 'Sou aluno', 'Abrir exercício ou lista');
-    const abaProfessor = criarAba('aba-professor', 'painel-professor', 'Sou professor', 'Criar com IA e montar listas');
-    seletor.append(abaAluno, abaProfessor);
+    const abaProfessor = criarAba('aba-professor', 'painel-professor', 'Sou professor', 'Criar com IA e listas');
+    seletor.append(abaInicio, abaAluno, abaProfessor);
+
+    const painelInicio = criar('section', 'fluxo-inicio');
+    painelInicio.id = 'painel-inicio';
+    painelInicio.setAttribute('role', 'tabpanel');
+    painelInicio.setAttribute('aria-labelledby', 'aba-inicio');
 
     const painelAluno = criar('section', 'fluxo-aluno');
     painelAluno.id = 'painel-aluno';
@@ -60,37 +67,148 @@ export async function montarInicio({
     const assistente = criarAssistenteProfessor({ falar, buscarTexto, abrirDeTexto });
     painelProfessor.append(assistente.elemento);
 
-    const aplicarModo = (modo, { focar = false } = {}) => {
-        const ehProf = modo === 'professor';
-        abaAluno.setAttribute('aria-selected', String(!ehProf));
-        abaAluno.tabIndex = ehProf ? -1 : 0;
-        abaProfessor.setAttribute('aria-selected', String(ehProf));
-        abaProfessor.tabIndex = ehProf ? 0 : -1;
-        painelAluno.hidden = ehProf;
-        painelProfessor.hidden = !ehProf;
-        aoTrocarModo?.(ehProf ? 'professor' : 'aluno');
-        if (ehProf) {
+    const modos = [
+        { chave: 'inicio', aba: abaInicio, painel: painelInicio },
+        { chave: 'aluno', aba: abaAluno, painel: painelAluno },
+        { chave: 'professor', aba: abaProfessor, painel: painelProfessor }
+    ];
+
+    const aplicarModo = (modo, { focar = false, rolar = false } = {}) => {
+        const alvo = modos.find(item => item.chave === modo) ?? modos[0];
+        modos.forEach(({ chave, aba, painel }) => {
+            const ativo = chave === alvo.chave;
+            aba.setAttribute('aria-selected', String(ativo));
+            aba.tabIndex = ativo ? 0 : -1;
+            painel.hidden = !ativo;
+        });
+        aoTrocarModo?.(alvo.chave);
+        if (alvo.chave === 'professor') {
             assistente.falarAtual();
-        } else {
+        } else if (alvo.chave === 'aluno') {
             falar('Oi! Envie o arquivo do exercício (ou da lista) aqui embaixo para começar — ou experimente um exemplo pronto.');
+        } else {
+            falar('Oi! Eu sou a Capi. O Tutor JS transforma exercícios de programação em aulas guiadas passo a passo, direto no navegador — sem instalar nada e sem criar conta.');
         }
-        if (focar) (ehProf ? abaProfessor : abaAluno).focus();
+        if (focar) alvo.aba.focus();
+        if (rolar) document.querySelector('#rolagem')?.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
-    abaAluno.addEventListener('click', () => aplicarModo('aluno'));
-    abaProfessor.addEventListener('click', () => aplicarModo('professor'));
+    const apresentacao = criarPainelApresentacao({
+        irParaModo: modo => aplicarModo(modo, { rolar: true })
+    });
+    painelInicio.append(apresentacao.elemento);
+
+    modos.forEach(({ chave, aba }) => {
+        aba.addEventListener('click', () => aplicarModo(chave));
+    });
     seletor.addEventListener('keydown', evento => {
-        if (evento.key === 'ArrowRight' || evento.key === 'ArrowLeft') {
-            evento.preventDefault();
-            const proximo = abaAluno.getAttribute('aria-selected') === 'true' ? 'professor' : 'aluno';
-            aplicarModo(proximo, { focar: true });
-        }
+        if (evento.key !== 'ArrowRight' && evento.key !== 'ArrowLeft') return;
+        evento.preventDefault();
+        const atual = modos.findIndex(({ aba }) => aba.getAttribute('aria-selected') === 'true');
+        const passo = evento.key === 'ArrowRight' ? 1 : -1;
+        const proximo = (atual + passo + modos.length) % modos.length;
+        aplicarModo(modos[proximo].chave, { focar: true });
     });
 
-    conteudo.append(seletor, painelAluno, painelProfessor);
-    aplicarModo(modoInicial === 'professor' ? 'professor' : 'aluno');
+    conteudo.append(seletor, painelInicio, painelAluno, painelProfessor);
+    aplicarModo(modoInicial);
 
-    await montarCatalogo(painelAluno);
+    const catalogo = await buscarCatalogo();
+    if (catalogo.length) {
+        apresentacao.preencherExemplos(catalogo);
+        painelAluno.append(criarSecaoExemplos(catalogo, 'Quer ver como funciona antes de abrir o seu? Escolha um exemplo.'));
+    }
+}
+
+/** Constrói a apresentação didática da aba **Conhecer**. */
+function criarPainelApresentacao({ irParaModo }) {
+    const elemento = criar('div', 'apresentacao');
+
+    // Para quem é (dois caminhos claros).
+    const perfis = criar('div', 'grade-perfis');
+    const criarCartaoPerfil = (titulo, texto, rotuloBotao, classeBotao, aoClicar) => {
+        const cartao = criar('article', 'cartao-perfil');
+        cartao.append(
+            criar('h3', '', titulo),
+            escrever(criar('p'), texto),
+            criarBotao(rotuloBotao, classeBotao, aoClicar)
+        );
+        return cartao;
+    };
+    perfis.append(
+        criarCartaoPerfil(
+            'Para alunos',
+            'Pratique no seu ritmo, sem medo de travar. Cada exercício vira etapas curtas, com prévia na hora, console e dicas aos poucos.',
+            'Abrir um exercício →',
+            'botao principal',
+            () => irParaModo('aluno')
+        ),
+        criarCartaoPerfil(
+            'Para professores',
+            'Transforme seus exercícios de JS, HTML ou CSS em tutoriais guiados com IA, confira as soluções antes da aula e compartilhe em arquivo único ou no Moodle.',
+            'Montar meus tutoriais →',
+            'botao',
+            () => irParaModo('professor')
+        )
+    );
+
+    // Por que funciona pedagogicamente.
+    const secaoPilares = criar('section', 'secao-landing');
+    secaoPilares.append(criar('h2', '', 'Por que aprender assim funciona melhor?'));
+    const gradePilares = criar('div', 'grade-pilares');
+    [
+        ['Conceito primeiro, código depois', 'Antes de digitar, você vê animações linha a linha, responde quizzes rápidos e monta quebra-cabeças.'],
+        ['Um passo pequeno por vez', 'Nada de tela em branco assustadora: cada etapa pede poucas linhas novas e mostra o resultado na hora.'],
+        ['Veja o código por dentro', 'Prévia ao vivo em HTML e CSS, console integrado, painel de variáveis e passo a passo com pontos de parada em JS.'],
+        ['Ajuda na medida certa', 'Quando algo dá erro, eu explico em português onde olhar e libero dicas graduais sem estragar a descoberta.']
+    ].forEach(([titulo, texto], i) => {
+        const pilar = criar('article', 'pilar');
+        const topo = criar('div', 'pilar-topo');
+        topo.append(criar('span', 'pilar-num', String(i + 1)), criar('h3', '', titulo));
+        pilar.append(topo, escrever(criar('p'), texto));
+        gradePilares.append(pilar);
+    });
+    secaoPilares.append(gradePilares);
+
+    // O que dá para fazer.
+    const secaoRecursos = criar('section', 'secao-landing');
+    const chips = criar('div', 'chips-recursos');
+    [
+        'JavaScript',
+        'HTML',
+        'CSS',
+        'DOM e Eventos',
+        'alert · prompt · console.log',
+        'Passo a passo + Variáveis',
+        'Listas de exercícios',
+        'Moodle (iframe)',
+        'Sem instalar · sem login'
+    ].forEach(label => chips.append(criar('span', 'chip', label)));
+    secaoRecursos.append(
+        criar('h2', '', 'O que cabe no Tutor JS'),
+        chips,
+        escrever(
+            criar('p', 'nota-passo'),
+            'Tudo roda **100% no navegador**, em ambiente isolado (ideal para laboratórios) e com progresso salvo no próprio computador.'
+        )
+    );
+
+    const areaExemplos = criar('section', 'chamada-exemplo');
+    areaExemplos.hidden = true;
+
+    elemento.append(perfis, secaoPilares, secaoRecursos, areaExemplos);
+
+    return {
+        elemento,
+        preencherExemplos(catalogo) {
+            areaExemplos.hidden = false;
+            areaExemplos.replaceChildren(
+                criar('h2', '', 'Experimente agora em 1 clique'),
+                criar('p', 'nota-passo', 'Quer sentir como é na prática? Abra um exemplo pronto e veja a Capi em ação.'),
+                criarListaExemplos(catalogo)
+            );
+        }
+    };
 }
 
 /** Cria a área de feedback reutilizável nos carregadores. */
@@ -796,30 +914,39 @@ function criarCaixaLink(titulo, valor, { abrir = false, bloco = false } = {}) {
     return caixa;
 }
 
-/** Carrega e exibe os exemplos prontos definidos em `catalogo.json`. */
-async function montarCatalogo(conteudo) {
+/** Busca os exemplos prontos definidos em `catalogo.json`. */
+async function buscarCatalogo() {
     try {
         const resposta = await fetch('catalogo.json', { cache: 'no-store' });
-        if (!resposta.ok) return;
+        if (!resposta.ok) return [];
         const catalogo = await resposta.json();
-        if (!Array.isArray(catalogo) || !catalogo.length) return;
-        const secaoExemplos = criar('section', 'exemplos-prontos');
-        const lista = criar('ol', 'lista-etapas');
-        catalogo.forEach(function({ pasta, titulo, assunto }) {
-            const item = criar('li');
-            const link = criar('a', 'etapa');
-            link.href = `?exercicio=${encodeURIComponent(pasta).replaceAll('%2F', '/')}`;
-            link.append(criar('span', 'marca', '▸'), criar('strong', '', titulo), criar('span', 'aprende', assunto));
-            item.append(link);
-            lista.append(item);
-        });
-        secaoExemplos.append(
-            criar('h3', '', 'Exemplos prontos'),
-            criar('p', 'nota-passo', 'Quer ver como funciona antes de abrir o seu? Escolha um exemplo.'),
-            lista
-        );
-        conteudo.append(secaoExemplos);
+        return Array.isArray(catalogo) ? catalogo : [];
     } catch {
-        // Sem catálogo disponível, o aluno ainda pode enviar ou colar o JSON.
+        return [];
     }
+}
+
+/** Cria a lista clicável de exemplos prontos. */
+function criarListaExemplos(catalogo) {
+    const lista = criar('ol', 'lista-etapas');
+    catalogo.forEach(function({ pasta, titulo, assunto }) {
+        const item = criar('li');
+        const link = criar('a', 'etapa');
+        link.href = `?exercicio=${encodeURIComponent(pasta).replaceAll('%2F', '/')}`;
+        link.append(criar('span', 'marca', '▸'), criar('strong', '', titulo), criar('span', 'aprende', assunto));
+        item.append(link);
+        lista.append(item);
+    });
+    return lista;
+}
+
+/** Cria a seção de exemplos prontos exibida na aba do aluno. */
+function criarSecaoExemplos(catalogo, subtitulo) {
+    const secaoExemplos = criar('section', 'exemplos-prontos');
+    secaoExemplos.append(
+        criar('h3', '', 'Exemplos prontos'),
+        criar('p', 'nota-passo', subtitulo),
+        criarListaExemplos(catalogo)
+    );
+    return secaoExemplos;
 }

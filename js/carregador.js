@@ -281,3 +281,18 @@ export function ehModoProfessor(search = '') {
     const parametros = new URLSearchParams(search);
     return parametros.has('professor') || parametros.get('modo') === 'professor';
 }
+
+/**
+ * Resolve qual aba da tela inicial deve abrir a partir da query string:
+ * `'professor'` (`?professor` / `?modo=professor`), `'aluno'` (`?aluno` / `?modo=aluno`)
+ * ou `'inicio'` (página de apresentação didática).
+ *
+ * @param {string} [search=''] Query string (ex.: `location.search`).
+ * @returns {'inicio' | 'aluno' | 'professor'}
+ */
+export function resolverModoInicio(search = '') {
+    if (ehModoProfessor(search)) return 'professor';
+    const parametros = new URLSearchParams(search);
+    if (parametros.has('aluno') || parametros.get('modo') === 'aluno') return 'aluno';
+    return 'inicio';
+}

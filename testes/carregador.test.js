@@ -10,6 +10,7 @@ import {
     montarPaginaDoConfig,
     montarPedidoPalco,
     normalizarUrl,
+    resolverModoInicio,
     resolverOrigemUrl,
     slugArquivo
 } from '../js/carregador.js';
@@ -163,4 +164,13 @@ test('ehModoProfessor reconhece ?professor e ?modo=professor', function() {
     assert.equal(ehModoProfessor('?professor'), true);
     assert.equal(ehModoProfessor('?professor=1'), true);
     assert.equal(ehModoProfessor('?modo=professor'), true);
+});
+
+test('resolverModoInicio resolve inicio, aluno e professor', function() {
+    assert.equal(resolverModoInicio(''), 'inicio');
+    assert.equal(resolverModoInicio('?outro=1'), 'inicio');
+    assert.equal(resolverModoInicio('?aluno'), 'aluno');
+    assert.equal(resolverModoInicio('?modo=aluno'), 'aluno');
+    assert.equal(resolverModoInicio('?professor'), 'professor');
+    assert.equal(resolverModoInicio('?modo=professor'), 'professor');
 });

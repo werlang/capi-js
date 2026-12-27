@@ -143,9 +143,11 @@ function animacao(bloco) {
         const quadro = bloco.quadros[atual];
         pintarCodigo(codigo, bloco.codigo, [quadro.linha]);
         escrever(nota, quadro.nota);
-        memoria.replaceChildren(...Object.entries(quadro.memoria ?? {}).map(function([nome, valor]) {
+        const memoriaAnterior = anterior.memoria && typeof anterior.memoria === 'object' && !Array.isArray(anterior.memoria) ? anterior.memoria : {};
+        const mapaMemoria = quadro.memoria && typeof quadro.memoria === 'object' && !Array.isArray(quadro.memoria) ? quadro.memoria : {};
+        memoria.replaceChildren(...Object.entries(mapaMemoria).map(function([nome, valor]) {
             const caixa = criar('div', 'caixa');
-            const mudou = JSON.stringify(anterior.memoria?.[nome]) !== JSON.stringify(valor);
+            const mudou = JSON.stringify(memoriaAnterior[nome]) !== JSON.stringify(valor);
             if (mudou) caixa.classList.add('mudou');
             caixa.append(criar('span', 'caixa-nome', nome), criar('span', 'caixa-valor', /^<.*>$/.test(valor) ? valor : JSON.stringify(valor)));
             return caixa;

@@ -149,6 +149,31 @@ test('ehLista, validarLista e validarEntrada validam listas de exercícios e rej
     assert.ok(validarLista({ versao: 1, tipo: 'lista', titulo: 'Lista', exercicios: [exInvalido] }).some(p => p.includes('Exercício 1')));
 });
 
+test('a validação rejeita memoria não-objeto em animacao e opções não-string em aposta', function() {
+    const base = ler('exemplos/placar/tutor.json');
+    const comMemoriaTexto = structuredClone(base);
+    comMemoriaTexto.etapas.find(etapa => etapa.id === 'achar-e-trocar').blocos[0].quadros[0].memoria = '7 % 2 = 1';
+    assert.ok(validarConfig(comMemoriaTexto).some(p => p.includes('"memoria"')));
+
+    const comMemoriaArray = structuredClone(base);
+    comMemoriaArray.etapas.find(etapa => etapa.id === 'achar-e-trocar').blocos[0].quadros[0].memoria = [1, 2];
+    assert.ok(validarConfig(comMemoriaArray).some(p => p.includes('"memoria"')));
+
+    const comMemoriaObjeto = structuredClone(base);
+    comMemoriaObjeto.etapas.find(etapa => etapa.id === 'achar-e-trocar').blocos[0].quadros[0].memoria = { x: 1, tag: '<h1>' };
+    assert.deepEqual(validarConfig(comMemoriaObjeto), []);
+
+    const comApostaInvalida = structuredClone(base);
+    comApostaInvalida.etapas.find(etapa => etapa.id === 'acender').blocos.push({
+        tipo: 'aposta',
+        pergunta: 'O que acontece?',
+        opcoes: [{ texto: 'Errado', retorno: 'Não' }, 'Certo'],
+        correta: 1,
+        porque: 'Porque sim.'
+    });
+    assert.ok(validarConfig(comApostaInvalida).some(p => p.includes('"aposta"')));
+});
+
 test('erros comuns são explicados em português', function() {
     assert.match(explicarErro({ mensagem: 'Uncaught ReferenceError: ponto is not defined', linha: 3 }), /Linha 3.*`ponto`/);
     assert.match(explicarErro({ mensagem: "Cannot set properties of null (setting 'textContent')" }), /querySelector/);

@@ -219,12 +219,25 @@ function validarBloco(bloco, lugar, exigir) {
         exigir(bloco.pergunta && opcoes.length >= 2, `${lugar}: precisa de "pergunta" e de duas ou mais "opcoes".`);
         exigir(Number.isInteger(bloco.correta) && opcoes[bloco.correta], `${lugar}: "correta" é a posição da opção certa, contando do 0.`);
         if (bloco.tipo === 'quiz') exigir(opcoes.every(opcao => opcao.texto && opcao.retorno), `${lugar}: cada opção precisa de "texto" e "retorno".`);
-        else exigir(bloco.porque, `${lugar}: falta "porque".`);
+        else {
+            exigir(opcoes.every(opcao => typeof opcao === 'string' && opcao.trim().length > 0), `${lugar}: cada opção de "aposta" precisa ser um texto simples (string).`);
+            exigir(bloco.porque, `${lugar}: falta "porque".`);
+        }
     }
     if (bloco.tipo === 'animacao') {
         const total = String(bloco.codigo ?? '').split('\n').length;
         exigir(bloco.codigo && bloco.quadros?.length >= 2, `${lugar}: precisa de "codigo" e de dois ou mais "quadros".`);
-        (bloco.quadros ?? []).forEach((quadro, i) => exigir(quadro.nota && quadro.linha >= 1 && quadro.linha <= total, `${lugar}, quadro ${i + 1}: precisa de "nota" e de uma "linha" que exista.`));
+        (bloco.quadros ?? []).forEach((quadro, i) => {
+            exigir(quadro.nota && quadro.linha >= 1 && quadro.linha <= total, `${lugar}, quadro ${i + 1}: precisa de "nota" e de uma "linha" que exista.`);
+            exigir(
+                quadro.memoria === undefined || (typeof quadro.memoria === 'object' && quadro.memoria !== null && !Array.isArray(quadro.memoria)),
+                `${lugar}, quadro ${i + 1}: "memoria" precisa ser um objeto {"variavel": valor}, nunca texto ou lista.`
+            );
+            exigir(
+                quadro.tela === undefined || ['string', 'number', 'boolean'].includes(typeof quadro.tela),
+                `${lugar}, quadro ${i + 1}: "tela" precisa ser texto, número ou booleano.`
+            );
+        });
     }
     if (bloco.tipo === 'ordenar') exigir(bloco.pedido && bloco.linhas?.length >= 3 && bloco.retorno, `${lugar}: precisa de "pedido", "retorno" e de três ou mais "linhas".`);
     if (bloco.tipo === 'experimento') exigir(bloco.convite && (bloco.html || bloco.pagina), `${lugar}: precisa de "convite" e de "html" ou "pagina": true.`);

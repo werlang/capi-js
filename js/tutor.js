@@ -1,7 +1,7 @@
 import { criar, criarBotao, escrever } from './texto.js';
 import { ajudaPara, codigoDePartida, ehLista, linhasNovas, objetivosNoCodigo, validarEntrada } from './regras.js';
 import { Capi } from './capi.js';
-import { chaveProgresso, chaveProgressoLista, ehModoLivre, montarPaginaDoConfig, montarPedidoPalco, resolverModoInicio, resolverOrigemUrl } from './carregador.js';
+import { chaveProgresso, chaveProgressoLista, ehModoLivre, extrairJsonDeTexto, montarPaginaDoConfig, montarPedidoPalco, parecePrompt, resolverModoInicio, resolverOrigemUrl } from './carregador.js';
 import { criarBloco } from './blocos.js';
 import { Depurador } from './depurador.js';
 import { Editor } from './editor.js';
@@ -318,11 +318,19 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCusto
 }
 
 async function abrirDeTexto(texto, { conferir = false, mostrarErro }) {
-    const limpo = String(texto ?? '').trim();
-    if (!limpo) {
+    const bruto = String(texto ?? '').trim();
+    if (!bruto) {
         mostrarErro(['Cole ou envie um arquivo tutor.json antes de abrir.']);
         return;
     }
+    if (parecePrompt(bruto)) {
+        mostrarErro(
+            ['Você colou o prompt (as instruções para a IA), e não o JSON gerado. Primeiro cole esse texto no ChatGPT, Claude ou Gemini junto com o exercício do professor, depois copie o bloco que começa com `{` e volte aqui.'],
+            'Esse ainda é o prompt, não o JSON:'
+        );
+        return;
+    }
+    const limpo = extrairJsonDeTexto(bruto);
     let lido;
     try {
         lido = JSON.parse(limpo);

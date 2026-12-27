@@ -307,3 +307,28 @@ export function ehModoLivre(search = '') {
     const parametros = new URLSearchParams(search);
     return parametros.has('livre') || parametros.has('editor') || parametros.get('modo') === 'livre';
 }
+
+/**
+ * Extrai o conteúdo JSON de uma resposta colada de uma IA.
+ * Se o texto não começar com `{`, procura um bloco cercado por crases (` ```json ... ``` ` ou ` ``` ... ``` `).
+ *
+ * @param {string} texto Texto bruto colado pelo usuário.
+ * @returns {string}
+ */
+export function extrairJsonDeTexto(texto) {
+    const limpo = String(texto ?? '').trim();
+    if (!limpo || limpo.startsWith('{')) return limpo;
+    const bloco = limpo.match(/```(?:json)?\s*\r?\n([\s\S]*?)\r?\n?```/i);
+    return bloco ? bloco[1].trim() : limpo;
+}
+
+/**
+ * Detecta se o usuário colou por engano o próprio prompt (`PROMPT.md`) em vez do JSON gerado.
+ *
+ * @param {string} texto Texto bruto colado pelo usuário.
+ * @returns {boolean}
+ */
+export function parecePrompt(texto) {
+    const limpo = String(texto ?? '').trim();
+    return limpo.startsWith('# Prompt:') || limpo.startsWith('Transforme o exercício informado pelo professor');
+}

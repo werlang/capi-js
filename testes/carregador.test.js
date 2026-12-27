@@ -5,12 +5,14 @@ import {
     chaveProgressoLista,
     ehModoLivre,
     ehModoProfessor,
+    extrairJsonDeTexto,
     extrairPrompt,
     montarLinksCompartilhamento,
     montarListaJson,
     montarPaginaDoConfig,
     montarPedidoPalco,
     normalizarUrl,
+    parecePrompt,
     resolverModoInicio,
     resolverOrigemUrl,
     slugArquivo
@@ -182,4 +184,19 @@ test('ehModoLivre reconhece ?livre, ?editor e ?modo=livre', function() {
     assert.equal(ehModoLivre('?livre'), true);
     assert.equal(ehModoLivre('?editor'), true);
     assert.equal(ehModoLivre('?modo=livre'), true);
+});
+
+test('extrairJsonDeTexto extrai bloco markdown e preserva JSON puro; parecePrompt detecta o prompt', function() {
+    const puro = '{"versao": 1, "codigo": "```js```"}';
+    assert.equal(extrairJsonDeTexto(`  ${puro}  `), puro);
+
+    const respostaIa = 'Aqui está o tutorial:\n\n```json\n{"versao": 1, "titulo": "Oi"}\n```\n\nEspero que ajude!';
+    assert.equal(extrairJsonDeTexto(respostaIa), '{"versao": 1, "titulo": "Oi"}');
+
+    const semLang = '```\n{"versao": 1}\n```';
+    assert.equal(extrairJsonDeTexto(semLang), '{"versao": 1}');
+
+    assert.equal(parecePrompt('# Prompt: Gerar tutor.json'), true);
+    assert.equal(parecePrompt('Transforme o exercício informado pelo professor em um tutorial'), true);
+    assert.equal(parecePrompt('{"versao": 1}'), false);
 });

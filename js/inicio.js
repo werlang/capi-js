@@ -327,10 +327,18 @@ function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto, aoAbrirLivre }
     botoesColar.append(criarBotao('Abrir exercício', 'botao principal', () => abrirDeTexto(campoJson.value, { mostrarErro })));
     areaColar.append(campoJson, botoesColar);
 
+    const abrirCampoColar = () => {
+        feedback.replaceChildren();
+        areaColar.open = true;
+        campoJson.focus();
+        campoJson.scrollIntoView({ block: 'center', behavior: 'smooth' });
+        falar('Cole aqui com Ctrl+V (ou Cmd+V) o bloco JSON que a IA devolveu (começa com `{`) e clique em **Abrir exercício**.');
+    };
+
     const guiaAluno = criarGuiaAlunoJson({
         falar,
         buscarTexto,
-        aoColarAgora: colarDaAreaDeTransferencia
+        aoAbrirCampoColar: abrirCampoColar
     });
 
     carregador.append(zonaArquivo, areaColar, feedback, guiaAluno);
@@ -353,7 +361,7 @@ function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto, aoAbrirLivre }
 const MODELO_PEDIDO_ALUNO = 'Estou estudando e quero praticar passo a passo, com explicações antes do código e dicas graduais. Segue o exercício que o professor publicou:';
 
 /** Guia recolhível para o aluno transformar um exercício já publicado pelo professor em tutor.json. */
-function criarGuiaAlunoJson({ falar, buscarTexto, aoColarAgora }) {
+function criarGuiaAlunoJson({ falar, buscarTexto, aoAbrirCampoColar }) {
     const detalhes = criar('details', 'guia-aluno-json');
     detalhes.append(criar('summary', '', 'Seu professor só mandou o enunciado (PDF, link ou texto)? Monte seu tutor.json'));
 
@@ -391,8 +399,9 @@ function criarGuiaAlunoJson({ falar, buscarTexto, aoColarAgora }) {
             if (!promptCarregado) throw new Error('O arquivo PROMPT.md está vazio.');
             const copiou = await copiarTexto(promptCarregado);
             if (copiou) {
-                retorno.textContent = 'Prompt copiado! Cole na sua IA junto com o exercício.';
-                falar('Prompt copiado! Cole na sua IA junto com o enunciado do professor e depois traga o JSON de volta.', 'feliz');
+                botaoPrompt.textContent = '✓ Prompt copiado!';
+                retorno.textContent = 'Agora abra o ChatGPT, Claude ou Gemini, cole o prompt e envie junto com o exercício do professor.';
+                falar('Prompt copiado! Agora vá para sua IA, cole esse prompt junto com o enunciado e traga o JSON que ela responder.', 'feliz');
             } else {
                 campoPrompt.value = promptCarregado;
                 detalhesPrompt.hidden = false;
@@ -407,38 +416,43 @@ function criarGuiaAlunoJson({ falar, buscarTexto, aoColarAgora }) {
             falar('Não consegui abrir o prompt agora. Você pode abrir o arquivo PROMPT.md direto.', 'pensando');
         }
     });
-    const botaoExemplo = criarBotao('Copiar exemplo de mensagem', 'botao pequeno', async () => {
-        const copiou = await copiarTexto(MODELO_PEDIDO_ALUNO);
-        retorno.textContent = copiou ? 'Exemplo de mensagem copiado!' : 'Copie o texto do exemplo abaixo.';
-    });
-    acoesPrompt.append(botaoPrompt, botaoExemplo);
+    acoesPrompt.append(botaoPrompt);
 
-    const textoModelo = escrever(criar('p', 'modelo-pedido'), MODELO_PEDIDO_ALUNO);
+    const caixaExemplo = criar('div', 'caixa-exemplo');
+    const topoExemplo = criar('div', 'caixa-link-topo');
+    topoExemplo.append(
+        criar('strong', '', 'Exemplo de mensagem (opcional)'),
+        criarBotao('Copiar exemplo', 'botao pequeno discreto', async () => {
+            const copiou = await copiarTexto(MODELO_PEDIDO_ALUNO);
+            retorno.textContent = copiou ? 'Exemplo de mensagem copiado!' : 'Copie o texto do exemplo abaixo.';
+        })
+    );
+    caixaExemplo.append(topoExemplo, escrever(criar('p', 'modelo-pedido'), MODELO_PEDIDO_ALUNO));
 
     passos.append(
         criarItem(
             1,
-            'Pegue o exercício publicado',
-            escrever(criar('p', 'nota-passo'), 'Funciona com **PDF**, **link** (GitHub, página web) ou **texto copiado** de exercícios de JavaScript, HTML ou CSS.')
+            'Copie o prompt pronto',
+            escrever(criar('p', 'nota-passo'), 'Ele ensina a IA a montar um exercício passo a passo no formato do Tutor JS.'),
+            acoesPrompt,
+            retorno,
+            detalhesPrompt
         ),
         criarItem(
             2,
-            'Envie para sua IA favorita com o prompt pronto',
-            escrever(criar('p', 'nota-passo'), 'Cole o prompt abaixo no ChatGPT, Claude, Gemini ou Copilot junto com o enunciado e peça o arquivo JSON.'),
-            acoesPrompt,
-            retorno,
-            detalhesPrompt,
-            textoModelo
+            'Envie na sua IA junto com o exercício do professor',
+            escrever(criar('p', 'nota-passo'), 'Abra o ChatGPT, Claude, Gemini ou Copilot, cole o prompt e anexe/cole o **PDF**, **link** ou **texto** do exercício (JS, HTML ou CSS).'),
+            caixaExemplo
         ),
         criarItem(
             3,
-            'Traga o JSON para cá',
-            escrever(criar('p', 'nota-passo'), 'Copie o bloco JSON devolvido pela IA (ou salve como `tutor.json`) e abra aqui em cima para começar com a Capi.'),
+            'Volte aqui com o JSON gerado pela IA',
+            escrever(criar('p', 'nota-passo'), 'Na resposta da IA, copie o bloco que começa com `{` e termina com `}`. Depois cole no campo de JSON para começar com a Capi.'),
             criar('div', 'acoes-passo')
         )
     );
     passos.lastElementChild.querySelector('.acoes-passo').append(
-        criarBotao('Já copiei o JSON: abrir agora', 'botao principal pequeno', aoColarAgora)
+        criarBotao('Ir para o campo de colar JSON', 'botao pequeno', aoAbrirCampoColar)
     );
 
     detalhes.append(passos);

@@ -19,7 +19,24 @@ test('dicaContextual prioriza seleção, evita falso positivo de = em if === e c
         /Console/
     );
     assert.match(dicaContextual({ linha: '<a href="https://x.com">Oi</a>' }, 'html').titulo, /Links/);
+    assert.match(dicaContextual({ linha: '<!-- anotação -->' }, 'html').titulo, /Comentário/);
+    assert.match(dicaContextual({ linha: '<main>' }, 'html').titulo, /semântico/);
+    assert.match(dicaContextual({ linha: '<div>' }, 'html').titulo, /`div` vs `span`/);
+    assert.match(dicaContextual({ linha: '<table><tr><td>1</td></tr></table>' }, 'html').titulo, /Tabelas/);
+    assert.match(dicaContextual({ linha: 'class="card"' }, 'html').titulo, /`id` vs `class`/);
+
     assert.match(dicaContextual({ linha: 'display: flex;' }, 'css').titulo, /Flexbox/);
+    assert.match(dicaContextual({ linha: '@media (max-width: 600px) {' }, 'css').titulo, /Responsividade/);
+    assert.match(dicaContextual({ linha: 'color: var(--verde);' }, 'css').titulo, /Variáveis CSS/);
+    assert.match(dicaContextual({ linha: 'color: #14784a;' }, 'css').titulo, /Cores/);
+    assert.match(dicaContextual({ linha: 'gap: 12px;' }, 'css').titulo, /gap/);
+    assert.match(dicaContextual({ linha: 'position: sticky;' }, 'css').titulo, /position/);
+    assert.match(dicaContextual({ linha: 'box-sizing: border-box;' }, 'css').titulo, /box-sizing/);
+    assert.match(dicaContextual({ linha: 'border-radius: 12px;' }, 'css').titulo, /Bordas/);
+    assert.match(dicaContextual({ linha: 'transition: transform 0.2s;' }, 'css').titulo, /Transições/);
+    assert.match(dicaContextual({ linha: '#titulo {' }, 'css').titulo, /#id/);
+    assert.match(dicaContextual({ linha: '.cartao {' }, 'css').titulo, /\.classe/);
+
     assert.equal(dicaContextual({ linha: 'const a = 1;' }, 'js').titulo, '`const` não muda');
     assert.equal(dicaContextual({ selecao: '', linha: '   ' }, 'js'), null);
 });

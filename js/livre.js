@@ -256,19 +256,40 @@ const REGRAS_DICA = {
         [/\blet\b/, 'Variável com `let`', 'Use `let` quando o valor vai mudar ao longo do programa (como um contador ou soma).']
     ],
     html: [
+        [/<!--/, 'Comentário HTML', 'Comentários `<!-- ... -->` não aparecem na página — ótimos para anotar o que cada parte faz.'],
         [/<a\b/i, 'Links (`<a>`)', 'Todo link precisa do atributo `href="https://..."`. Para abrir em nova aba, use `target="_blank" rel="noopener"`.'],
-        [/<img\b/i, 'Imagens (`<img>`)', 'Sempre inclua o atributo `alt="..."` descrevendo a imagem para acessibilidade e leitores de tela.'],
-        [/<(?:form|input|label)\b/i, 'Formulários', 'Conecte cada `<label for="id">` ao `<input id="id">` correspondente para melhorar acessibilidade e clique.'],
+        [/<img\b/i, 'Imagens (`<img>`)', 'Use `src="..."` para o endereço e sempre inclua `alt="..."` descrevendo a imagem para acessibilidade.'],
+        [/<form\b/i, 'Formulários (`<form>`)', 'No JS, ouça o evento `submit` e use `evento.preventDefault()` para evitar recarregar a página ao enviar.'],
+        [/<(?:select|option|textarea)\b/i, 'Campos de escolha e texto', '`<select>` cria uma lista de `<option>` e `<textarea>` serve para textos de várias linhas.'],
+        [/<(?:input|label)\b/i, 'Rótulos e campos', 'Conecte cada `<label for="id">` ao `<input id="id">` correspondente — clicar no texto já foca o campo!'],
+        [/<button\b/i, 'Botões (`<button>`)', 'Dentro de `<form>`, use `type="button"` quando o botão não deve enviar o formulário (ou `type="submit"` para enviar).'],
         [/<(?:ul|ol|li)\b/i, 'Listas', 'Use `<ul>` para listas sem ordem e `<ol>` para passos numerados; cada item fica dentro de `<li>`.'],
-        [/<h[1-3]\b/i, 'Hierarquia de títulos', 'Use um `<h1>` para o título principal e `<h2>`/`<h3>` para subtítulos, sem pular níveis.'],
-        [/<button\b/i, 'Botões', 'Em formulários, use `type="button"` quando o botão não deve enviar o formulário.']
+        [/<(?:table|thead|tbody|tr|th|td)\b/i, 'Tabelas', 'Use tabelas apenas para **dados tabulares**: `<tr>` é linha, `<th>` é cabeçalho e `<td>` é célula comum.'],
+        [/<h[1-6]\b/i, 'Hierarquia de títulos', 'Use um único `<h1>` para o título principal e siga a ordem `<h2>`, `<h3>`... sem pular níveis.'],
+        [/<p\b/i, 'Parágrafos (`<p>`)', 'Prefira `<p>` para blocos de texto em vez de empilhar vários `<br>`.'],
+        [/<(?:header|nav|main|footer|section|article|aside)\b/i, 'HTML semântico', 'Tags como `<header>`, `<main>`, `<section>` e `<footer>` dão significado ao layout e ajudam leitores de tela e SEO.'],
+        [/<(?:div|span)\b/i, '`div` vs `span`', '`<div>` ocupa a linha inteira (bloco) e `<span>` fica dentro do texto (inline). Se houver uma tag semântica melhor, prefira ela.'],
+        [/\b(?:id|class)\s*=/i, '`id` vs `class`', '`id` identifica **um** elemento único (`#nome` no CSS/JS); `class` pode se repetir em vários (`.nome`).'],
+        [/\b(?:placeholder|required)\b/i, 'Atributos de formulário', '`placeholder` mostra uma dica antes de digitar e `required` impede enviar o campo vazio.']
     ],
     css: [
-        [/\b(?:flex|justify-content|align-items|flex-direction)\b/i, 'Flexbox', '`justify-content` alinha no eixo principal (horizontal por padrão) e `align-items` no eixo cruzado.'],
-        [/\b(?:grid|grid-template)\b/i, 'CSS Grid', '`grid-template-columns: 1fr 1fr` cria duas colunas iguais; use `gap` para o espaço entre elas.'],
-        [/:hover\b/i, 'Estado `:hover`', '`:hover` aplica o estilo quando o mouse passa por cima. Combine com `transition` para suavizar a mudança.'],
-        [/\b(?:margin|padding)\b/i, 'Espaçamento', '`padding` é o espaço **por dentro** da borda; `margin` é o espaço **por fora**, entre um elemento e outro.'],
-        [/\b(?:color|background)\b/i, 'Cores', '`color` muda a cor do texto; `background` muda a cor de fundo. Confira sempre o contraste para facilitar a leitura.']
+        [/@media\b/i, 'Responsividade (`@media`)', '`@media (max-width: 600px) { ... }` aplica regras apenas em telas menores — ótimo para adaptar o site ao celular.'],
+        [/--[\w-]+|\bvar\(/i, 'Variáveis CSS', 'Defina cores/medidas em `:root { --cor: #14784a; }` e reutilize com `var(--cor)` para mudar o tema em um só lugar.'],
+        [/\b(?:flex|justify-content|align-items|flex-direction|flex-wrap)\b/i, 'Flexbox', '`justify-content` alinha no eixo principal (horizontal por padrão) e `align-items` no eixo cruzado.'],
+        [/\b(?:grid|grid-template|grid-column|grid-row)\b/i, 'CSS Grid', '`grid-template-columns: 1fr 1fr` cria duas colunas iguais; use `grid-column: 1 / -1` para atravessar todas.'],
+        [/\bgap\b/i, 'Espaçamento com `gap`', 'Em Flexbox e Grid, `gap` dá espaço uniforme **entre** os itens sem precisar encher de `margin`.'],
+        [/\bposition\s*:/i, 'Posicionamento (`position`)', '`relative` ajusta a partir do lugar original; `absolute` se baseia no ancestral posicionado; `fixed` e `sticky` acompanham a rolagem.'],
+        [/\bbox-sizing\b/i, '`box-sizing: border-box`', 'Com `border-box`, `padding` e `border` entram **dentro** do `width`/`height` — evita caixas maiores do que você pediu.'],
+        [/\b(?:width|height|max-width|min-height)\b/i, 'Tamanhos e limites', 'Prefira `max-width` (ex.: `650px`) em vez de `width` fixo para o conteúdo não estourar no celular.'],
+        [/\b(?:border|border-radius|box-shadow)\b/i, 'Bordas e sombras', '`border-radius` arredonda os cantos (`999px` faz formato de pílula) e `box-shadow` dá profundidade sutil.'],
+        [/\b(?:transition|transform|@keyframes|animation)\b/i, 'Transições e movimento', '`transition: background 0.2s` suaviza mudanças (como no `:hover`); prefira `transform` para mover/escalar com leveza.'],
+        [/:(?:hover|focus|active|first-child|nth-child)\b/i, 'Pseudo-classes', '`:hover` atua ao passar o mouse, `:focus` no foco por teclado e `:active` enquanto o botão está pressionado.'],
+        [/\b(?:font-family|font-size|font-weight|line-height|text-align)\b/i, 'Tipografia', '`line-height: 1.5` melhora a leitura de parágrafos; use `rem` em `font-size` para respeitar o zoom do usuário.'],
+        [/\b(?:margin|padding)\b/i, 'Espaçamento', '`padding` é o espaço **por dentro** da borda; `margin` é o espaço **por fora**. `margin: 0 auto` centraliza blocos com largura definida.'],
+        [/\b(?:color|background|opacity)\b/i, 'Cores e contraste', '`color` muda o texto e `background` muda o fundo. Mantenha bom contraste para facilitar a leitura.'],
+        [/\bcursor\s*:/i, 'Cursor', 'Use `cursor: pointer` em elementos clicáveis para indicar que respondem ao clique.'],
+        [/^\s*#[\w-]+/, 'Seletor por `#id`', '`#nome` estiliza o elemento com `id="nome"` no HTML. Use quando for algo único na página.'],
+        [/^\s*\.[\w-]+/, 'Seletor por `.classe`', '`.nome` estiliza todos os elementos com `class="nome"` — ótimo para reutilizar estilos em vários cartões ou botões.']
     ]
 };
 

@@ -240,6 +240,17 @@ async function lerArquivoJson(arquivo, { feedback, mostrarErro, abrirDeTexto, co
     }
 }
 
+/** Copia texto para a área de transferência; retorna `true` se conseguiu. */
+async function copiarTexto(texto) {
+    try {
+        if (!navigator.clipboard?.writeText) return false;
+        await navigator.clipboard.writeText(texto);
+        return true;
+    } catch {
+        return false;
+    }
+}
+
 /** Fluxo enxuto do aluno: enviar arquivo, colar, montar tutor.json próprio ou escolher exemplo pronto. */
 function criarCarregadorAluno({ falar, abrirDeTexto, buscarTexto }) {
     const carregador = criar('div', 'carregador carregador-aluno');

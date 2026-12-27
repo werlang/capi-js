@@ -10,14 +10,28 @@ test('extrairIdsHtml encontra IDs únicos em ordem', function() {
 
 test('dicaContextual prioriza seleção, evita falso positivo de = em if === e cobre JS/HTML/CSS', function() {
     assert.match(dicaContextual({ linha: 'if (pontos = 5) {}' }, 'js').titulo, /Atenção no `if`/);
-    assert.equal(dicaContextual({ linha: 'if (pontos === 5) {}' }, 'js'), null);
-    assert.equal(dicaContextual({ linha: 'if (a != b) {}' }, 'js'), null);
+    assert.match(dicaContextual({ linha: 'if (pontos === 5) {}' }, 'js').titulo, /Comparação estrita/);
+    assert.match(dicaContextual({ linha: 'if (a != b) {}' }, 'js').titulo, /Condição `if \/ else`/);
 
     // Seleção tem prioridade sobre o resto da linha.
     assert.match(
         dicaContextual({ selecao: 'console.log', linha: "const x = document.querySelector('#a'); console.log(x);" }, 'js').titulo,
         /Console/
     );
+    assert.match(dicaContextual({ linha: "document.querySelectorAll('.item')" }, 'js').titulo, /vários elementos/);
+    assert.match(dicaContextual({ linha: "card.classList.toggle('ativo');" }, 'js').titulo, /classes CSS/);
+    assert.match(dicaContextual({ linha: 'Math.floor(Math.random() * 6)' }, 'js').titulo, /Math/);
+    assert.match(dicaContextual({ linha: 'setTimeout(aviso, 1000);' }, 'js').titulo, /Temporizadores/);
+    assert.match(dicaContextual({ linha: "localStorage.setItem('a', '1');" }, 'js').titulo, /Salvando/);
+    assert.match(dicaContextual({ linha: 'JSON.parse(texto)' }, 'js').titulo, /JSON/);
+    assert.match(dicaContextual({ linha: "nome.split(' ')" }, 'js').titulo, /texto \(string\)/);
+    assert.match(dicaContextual({ linha: 'lista.map(dobrar)' }, 'js').titulo, /arrays/);
+    assert.match(dicaContextual({ linha: 'for (const item of lista) {}' }, 'js').titulo, /for\.\.\.of/);
+    assert.match(dicaContextual({ linha: 'const dobro = n => n * 2;' }, 'js').titulo, /seta/);
+    assert.match(dicaContextual({ linha: 'const msg = `Oi, ${nome}!`;' }, 'js').titulo, /Template string/);
+    assert.match(dicaContextual({ linha: 'switch (opcao) {' }, 'js').titulo, /switch/);
+    assert.match(dicaContextual({ linha: 'try { ler(); } catch (e) {}' }, 'js').titulo, /try \/ catch/);
+    assert.match(dicaContextual({ linha: 'var antigo = 1;' }, 'js').titulo, /Prefira `let` ou `const`/);
     assert.match(dicaContextual({ linha: '<a href="https://x.com">Oi</a>' }, 'html').titulo, /Links/);
     assert.match(dicaContextual({ linha: '<!-- anotação -->' }, 'html').titulo, /Comentário/);
     assert.match(dicaContextual({ linha: '<main>' }, 'html').titulo, /semântico/);

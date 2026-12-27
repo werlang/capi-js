@@ -29,7 +29,7 @@ Use **exclusivamente** os campos aceitos pelo motor do Tutor JS (`FORMATO.md`). 
 - `versao`: sempre `1`
 - `titulo`: nome curto do exercício
 - `tutor`: opcional (`{ "nome": "Capi" }`)
-- `html`: **obrigatório no modo autônomo** — documento HTML completo da página do exercício (pode omitir `<script>` e `<link>` de CSS local, pois o CSS vai no campo `css` e os scripts originais são ignorados pelo motor)
+- `html`: **obrigatório no modo autônomo** — documento HTML completo da página do exercício (pode omitir `<script>` e `<link>` de CSS local, pois o CSS vai no campo `css` e os scripts originais são ignorados pelo motor). **Nunca coloque `onclick="..."` nem JS inline nos elementos do HTML.** Para testar funções puras, use `verifica: "expressao"` no `roteiro`; para eventos de botão/formulário, deixe o aluno conectar com `addEventListener`.
 - `css`: CSS da página do exercício (string; use `""` se não houver estilo)
 - `base`: opcional — URL base apenas se o HTML precisar carregar imagens ou ativos externos relativos
 - `alturaPagina`: opcional — altura em pixels da amostra na abertura
@@ -48,13 +48,29 @@ Use **exclusivamente** os campos aceitos pelo motor do Tutor JS (`FORMATO.md`). 
   - `ordenar`: `{ tipo, pedido, linhas, retorno }` (3 ou mais linhas; conclui a etapa)
   - `experimento`: `{ tipo, convite, html, css?, js?, altura? }` ou `{ tipo, convite, pagina: true, altura? }`
 - `inicio`: obrigatório na primeira etapa com código; nas demais, o aluno continua do próprio código
-- `objetivos`: lista de `{ id, texto, padrao?, erro?, extra? }`
-  - Conferido **no código**: tem `padrao` (regex com barras duplas no JSON, ex.: `\\s`, `\\(`).
-  - Conferido **na página**: tem uma ou mais entradas em `roteiro` apontando para `objetivo: id`, e precisa de `erro` (pode usar `{recebido}`).
+- `objetivos`: lista de `{ id, texto, padrao?, erro?, extra? }`. **Regra estrita — OU um OU outro (nunca os dois):**
+  - **Conferido no código:** tem `padrao` (regex com barras duplas no JSON, ex.: `\\s`, `\\(`). **Não** pode aparecer no `roteiro` e **não** precisa de `erro`.
+  - **Conferido na página/expressão:** **não** tem `padrao`, precisa de uma ou mais entradas no `roteiro` com `objetivo: id`, e precisa de `erro` **dentro do próprio objeto em `objetivos`** (pode usar `{recebido}`) — **nunca** coloque `erro` dentro do `roteiro`.
 - `entradas`: opcional — lista de respostas (textos, números, booleanos ou `null`) consumidas em ordem por `prompt()` e `confirm()` durante o teste automático (ex.: `["Ana", "8"]`)
 - `roteiro`:
   - Ações (`acao`): `clicar` (`alvo`, `vezes?`), `digitar` (`alvo`, `texto`), `escolher` (`alvo`, `valor`), `tecla` (`alvo`, `tecla`), `esperar` (`ms` até 3000), `responder` (`valor` ou `valores` para enfileirar respostas de `prompt`/`confirm` antes de clicar)
   - Verificações (`verifica`, sempre com `objetivo` e `igual` ou `contem`, exceto `existe`/`visivel` em que `igual` é opcional): `texto`, `valor`, `quantidade`, `existe`, `visivel`, `classe`, `expressao`, `alerta` (verifica o texto enviado para `alert()`; `indice` opcional, sem `indice` olha o último alerta)
+
+Exemplo válido de `objetivos` + `roteiro` (observe: quem tem `padrao` não aparece no `roteiro`, e `erro` fica apenas em `objetivos`):
+
+```json
+"objetivos": [
+  { "id": "assinatura", "texto": "Criar a função `isPrime(num)`", "padrao": "function\\s+isPrime\\s*\\(\\s*num\\s*\\)" },
+  { "id": "testa-7", "texto": "Retornar `true` para `7`", "erro": "Para `isPrime(7)`, retornou `{recebido}`." },
+  { "id": "mostra-tela", "texto": "Ao clicar, exibir o resultado na página", "erro": "Na tela apareceu `{recebido}`." }
+],
+"roteiro": [
+  { "verifica": "expressao", "expressao": "isPrime(7)", "objetivo": "testa-7", "igual": true },
+  { "acao": "digitar", "alvo": "#numero-teste", "texto": "7" },
+  { "acao": "clicar", "alvo": "#verificar-primo" },
+  { "verifica": "texto", "alvo": "#resultado-teste", "objetivo": "mostra-tela", "contem": "É primo" }
+]
+```
 - `paradas`: opcional — lista de trechos de código existentes em `inicio`/código atual para já virem com ponto de parada
 - `ajudas`: lista de `{ seCodigo?, seFalta?, seErro?, fala }` (pelo menos uma condição)
 - `dicas`: obrigatório em etapas com objetivos (da mais leve à mais direta)
@@ -64,6 +80,15 @@ Use **exclusivamente** os campos aceitos pelo motor do Tutor JS (`FORMATO.md`). 
 > - `correta` começa em `0`. `linha` e `indice` (de linha) em animações começam em `1`.
 > - Em textos (`fala`, `texto`, `dicas`, `vitoria`, `erro`), `` `código` `` vira código inline e `**palavra**` vira destaque. HTML não é interpretado nesses textos.
 > - No JSON, toda barra invertida de regex precisa ser dupla (`\\s`, `\\b`, `\\(`, `\\)`).
+
+### Erros que fazem o JSON ser rejeitado (nunca cometa)
+
+1. **Misturar `padrao` e `roteiro` no mesmo objetivo:** se um `id` tem `padrao`, ele **não** pode ser citado em nenhum passo de `roteiro`.
+2. **Colocar `"erro"` dentro do `roteiro`:** o campo `"erro"` fica sempre no objeto dentro de `"objetivos"`.
+3. **Misturar blocos de lição com código:** `animacao`, `ordenar`, `quiz` e `experimento` **nunca** podem estar em uma etapa que tem `objetivos`.
+4. **Etapa sem `objetivos` sem bloco que conclui:** toda etapa standalone (sem código) precisa ter ao menos um `quiz` ou `ordenar`.
+5. **Colocar `onclick="..."` ou lógica pronta no `"html"`:** isso quebra a conexão com o código do aluno e faz o código de partida passar sozinho.
+6. **Colocar em `paradas` um trecho que não exista** no código de partida daquela etapa.
 
 ## Limites do ambiente de execução
 
@@ -110,7 +135,7 @@ Um bom `tutor.json` não é apenas tecnicamente válido: ele conduz o aluno sem 
 
 ## Verificação antes de entregar
 
-1. **Verificação de formato:** garanta que o JSON é válido, tem `versao: 1`, `html` não vazio, IDs únicos, `paradas` válidas (apenas trechos já presentes no código de partida da etapa) e todas as verificações com `objetivo` existente e `erro` preenchido.
+1. **Verificação de formato:** garanta que o JSON é válido, tem `versao: 1`, `html` não vazio e **sem `onclick` ou JS inline**, IDs únicos, **nenhum objetivo mistura `padrao` com `roteiro`**, todo `"erro"` está dentro de `objetivos` (nunca em `roteiro`), `paradas` válidas (apenas trechos já presentes no código de partida da etapa) e todas as verificações com `objetivo` existente e `erro` preenchido.
 2. **Verificação didática:** confira que:
    - nenhuma etapa com `objetivos` mistura `animacao`, `ordenar`, `quiz` ou `experimento` desconexo do exercício;
    - toda etapa sem `objetivos` tem um `quiz` ou `ordenar` para poder ser concluída;

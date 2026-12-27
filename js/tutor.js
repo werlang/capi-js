@@ -750,6 +750,10 @@ function executarLivre({ passoAPasso = false } = {}) {
         aoErrar(erro) {
             teveErro = true;
             $('#estado-pagina').textContent = 'Ops, aconteceu um erro.';
+            mostrarNoConsole({
+                nivel: 'error',
+                texto: erro.linha ? `Linha ${erro.linha}: ${erro.mensagem}` : erro.mensagem
+            });
             falar(explicarErro(erro), 'pensando');
             if (erro.linha) editor.acender([erro.linha]);
         }

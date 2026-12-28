@@ -2,6 +2,7 @@ import { codigoDePartida, objetivosNoCodigo } from './regras.js';
 import { montarPaginaDoConfig, montarPedidoPalco } from './carregador.js';
 import { criar } from './texto.js';
 import { Palco } from './palco.js';
+import { rastrear } from './rastreador.js';
 
 /** Roda um código no roteiro da etapa e devolve o que ficou sem cumprir. */
 async function testar(palco, pagina, etapa, codigo, linguagem = 'js') {
@@ -23,13 +24,32 @@ async function testar(palco, pagina, etapa, codigo, linguagem = 'js') {
     return { falhas, pendentes };
 }
 
+async function testarObservacao(palco, pagina, etapa) {
+    const codigo = etapa.observacao.codigo;
+    const preparado = rastrear(codigo);
+    if (!preparado) return ['Não consegui preparar o código de observação para o passo a passo.'];
+    const linhas = codigo.split('\n');
+    const paradasInvalidas = (etapa.paradas ?? []).filter(trecho => !linhas.some(
+        (linha, indice) => linha.includes(trecho) && preparado.linhas.includes(indice + 1)
+    ));
+    if (paradasInvalidas.length) return [`As paradas não coincidem com linhas executáveis: ${paradasInvalidas.join(', ')}.`];
+    const { fim, erro } = await palco.rodar({
+        ...montarPedidoPalco(pagina, codigo, 'js'),
+        roteiro: [],
+        ritmo: 0,
+        gravar: true
+    });
+    if (fim === 'fim') return [];
+    return [erro ? `Na observação, erro na linha ${erro.linha}: ${erro.mensagem}.` : 'A observação não terminou.'];
+}
+
 /**
- * Modo do professor (?conferir): prova que o JSON funciona de verdade.
- * A solução de cada etapa precisa passar, e o código de partida não pode passar sozinho.
+ * Modo do professor (?conferir): testa soluções, código de partida e inicialização de exemplos.
+ * Interações livres dos exemplos de observação precisam ser verificadas manualmente.
  */
 export async function conferirTutorial({ config, pagina, falar, conteudo }) {
     document.querySelector('#titulo').textContent = 'Conferência do professor';
-    falar('Estou rodando a solução de cada etapa. Um instante.');
+    falar('Estou rodando as soluções e os exemplos de observação. Um instante.');
     const lista = criar('ul', 'problemas');
     const lugar = criar('div', 'moldura');
     lugar.style.height = '260px';
@@ -40,6 +60,7 @@ export async function conferirTutorial({ config, pagina, falar, conteudo }) {
     const linguagem = config.linguagem ?? 'js';
     for (const [indice, etapa] of config.etapas.entries()) {
         const problemas = [];
+        if (etapa.observacao) problemas.push(...await testarObservacao(palco, pagina, etapa));
         if (etapa.objetivos?.length) {
             const solucao = await testar(palco, pagina, etapa, etapa.solucao, linguagem);
             problemas.push(...solucao.falhas.map(falha => `Com a solução, ${falha}.`));
@@ -82,6 +103,10 @@ export async function conferirLista({ lista, base = '', exigirHtmlInline = false
         const problemasEx = [];
         const linguagem = exercicio.linguagem ?? 'js';
         for (const [j, etapa] of exercicio.etapas.entries()) {
+            if (etapa.observacao) {
+                const falhas = await testarObservacao(palco, paginaEx, etapa);
+                problemasEx.push(...falhas.map(falha => `[${j + 1}. ${etapa.titulo}] ${falha}`));
+            }
             if (!etapa.objetivos?.length) continue;
             const solucao = await testar(palco, paginaEx, etapa, etapa.solucao, linguagem);
             problemasEx.push(...solucao.falhas.map(falha => `[${j + 1}. ${etapa.titulo}] Com a solução, ${falha}.`));

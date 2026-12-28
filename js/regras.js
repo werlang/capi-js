@@ -116,7 +116,17 @@ export function validarConfig(config) {
         const blocos = etapa.blocos ?? [];
         const objetivos = etapa.objetivos ?? [];
         const roteiro = etapa.roteiro ?? [];
+        const observacao = etapa.observacao;
         exigir(blocos.length || objetivos.length, `${lugar}: não tem blocos nem objetivos, então não há o que fazer.`);
+        if (observacao !== undefined) {
+            exigir(
+                observacao && typeof observacao === 'object' && !Array.isArray(observacao)
+                    && typeof observacao.codigo === 'string' && observacao.codigo.trim(),
+                `${lugar}: "observacao" precisa de "codigo" não vazio.`
+            );
+            exigir(!objetivos.length && etapa.solucao === undefined && etapa.inicio === undefined, `${lugar}: "observacao" é uma lição sem objetivos, inicio ou solucao.`);
+            exigir((config.linguagem ?? 'js') === 'js', `${lugar}: "observacao" só funciona com JavaScript.`);
+        }
 
         blocos.forEach(function(bloco, i) {
             const onde = `${lugar}, bloco ${i + 1}`;
@@ -148,7 +158,7 @@ export function validarConfig(config) {
             if (verificado) exigir(objetivo.erro, `${onde}: falta "erro", a fala para quando ele não é cumprido.`);
             if (objetivo.padrao) conferirPadrao(objetivo.padrao, onde);
         });
-        exigir(!etapa.paradas || (objetivos.length && etapa.paradas.every?.(trecho => trecho && typeof trecho === 'string')), `${lugar}: "paradas" é uma lista de trechos de código, numa etapa com objetivos.`);
+        exigir(!etapa.paradas || ((objetivos.length || observacao) && etapa.paradas.every?.(trecho => trecho && typeof trecho === 'string')), `${lugar}: "paradas" é uma lista de trechos de código, numa etapa com objetivos ou observação.`);
         exigir(
             !etapa.entradas || (Array.isArray(etapa.entradas) && etapa.entradas.every(valor => valor === null || ['string', 'number', 'boolean'].includes(typeof valor))),
             `${lugar}: "entradas" precisa ser uma lista de textos, números, booleanos ou null.`

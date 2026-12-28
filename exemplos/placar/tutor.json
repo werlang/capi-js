@@ -4,7 +4,7 @@
     "tutor": { "nome": "Capi" },
     "html": "<!DOCTYPE html>\n<html lang=\"pt-BR\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\">\n    <title>Placar da gincana</title>\n</head>\n<body>\n    <main class=\"placar\">\n        <h1>Gincana da turma</h1>\n        <p id=\"pontos\">--</p>\n        <p id=\"aviso\">Aguardando o placar</p>\n        <button id=\"btn-ponto\" type=\"button\">Marcar ponto</button>\n    </main>\n</body>\n</html>\n",
     "css": "body {\n    display: grid;\n    place-items: center;\n    min-height: 100vh;\n    margin: 0;\n    font-family: system-ui, sans-serif;\n    background: #24405c;\n}\n\n.placar {\n    width: min(82vw, 320px);\n    padding: 20px;\n    border-radius: 16px;\n    background: #fff;\n    text-align: center;\n}\n\nh1 {\n    margin: 0;\n    font-size: 1.2rem;\n}\n\n#pontos {\n    margin: 10px 0;\n    border-radius: 10px;\n    background: #14202b;\n    color: #ffcf4a;\n    font: 700 3.5rem/1.4 monospace;\n}\n\n.vitoria #pontos {\n    background: #14784a;\n    color: #fff;\n}\n\nbutton {\n    padding: 12px 20px;\n    border: 0;\n    border-radius: 10px;\n    background: #24405c;\n    color: #fff;\n    font: inherit;\n    cursor: pointer;\n}\n\nbutton:disabled {\n    opacity: 0.5;\n}\n",
-    "abertura": "Oi, eu sou a Capi! O placar da gincana está apagado e a turma já chegou. Em sete etapas curtas, você vai fazer ele funcionar.",
+    "abertura": "Oi, eu sou a Capi! O placar da gincana está apagado e a turma já chegou. Em oito etapas curtas, você vai fazer ele funcionar.",
     "etapas": [
         {
             "id": "achar-e-trocar",
@@ -179,11 +179,14 @@
             "vitoria": "Agora ele lembra! A variável guarda o valor, e a tela só mostra."
         },
         {
-            "id": "fim",
-            "paradas": ["pontos = pontos + 1"],
-            "titulo": "Fim de jogo",
-            "aprende": "Decidir com if",
-            "fala": "Quem faz 5 pontos vence. Depois de cada soma, o código precisa **perguntar**: já chegou a 5? É o trabalho do `if`.",
+            "id": "observar-fim",
+            "titulo": "Uma decisão no placar",
+            "aprende": "Observar uma condição no passo a passo",
+            "fala": "Faça sua aposta. Aperte **Passo a passo**, clique em **Marcar ponto** e avance pelas linhas; use **Continuar** para liberar a página e repita até chegar a 5.",
+            "observacao": {
+                "codigo": "const visor = document.querySelector('#pontos');\nconst mensagem = document.querySelector('#aviso');\nconst botao = document.querySelector('#btn-ponto');\nlet total = 3;\nvisor.textContent = total;\nmensagem.textContent = 'Valendo!';\n\nbotao.addEventListener('click', function() {\n    total = total + 1;\n    visor.textContent = total;\n    if (total >= 5) {\n        mensagem.textContent = 'Fim de jogo!';\n        botao.disabled = true;\n    }\n});\n"
+            },
+            "paradas": ["total = total + 1;"],
             "blocos": [
                 {
                     "tipo": "aposta",
@@ -193,11 +196,22 @@
                     "porque": "Um botão com `disabled = true` não dispara mais o evento de clique, então a função nem roda."
                 },
                 {
-                    "tipo": "info",
-                    "titulo": "Quer ver o `if` decidindo?",
-                    "texto": "Clique no número da linha que soma os pontos para marcá-la em laranja, se ela ainda não estiver. Aperte **Passo a passo** e clique em Marcar ponto na página: o código para ali. Siga com **Próximo passo** e observe `pontos` nas variáveis."
+                    "tipo": "quiz",
+                    "pergunta": "Ao chegar a 4 pontos, o que o `if` faz com o aviso?",
+                    "opcoes": [
+                        { "texto": "Mantém `Valendo!`", "retorno": "Isso! Com 4 pontos, a condição `total >= 5` é falsa e o bloco do `if` não roda." },
+                        { "texto": "Troca para `Fim de jogo!`", "retorno": "Ainda não: veja no passo a passo se 4 é maior ou igual a 5." }
+                    ],
+                    "correta": 0
                 }
             ],
+            "vitoria": "O `if` só executa seu bloco quando a condição é verdadeira. Agora é sua vez de aplicar essa ideia."
+        },
+        {
+            "id": "fim",
+            "titulo": "Fim de jogo",
+            "aprende": "Decidir com if",
+            "fala": "Agora, no seu código: quem faz 5 pontos vence. Depois de cada soma, use `if` para verificar se o placar chegou a 5.",
             "objetivos": [
                 { "id": "perguntar", "texto": "Compare `pontos` com um `if`", "padrao": "if\\s*\\([^)]*pontos" },
                 { "id": "ainda-nao", "texto": "Com 4 pontos, o aviso continua `Valendo!`", "erro": "Com 4 pontos, o aviso já dizia `{recebido}`. Ele só pode mudar dentro do `if`." },

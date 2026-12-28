@@ -80,10 +80,14 @@ test('prepara os scripts e soluções dos exemplos sem quebrar a sintaxe', funct
     for (const tutorial of tutoriais) {
         const config = JSON.parse(readFileSync(raiz + tutorial, 'utf8'));
         for (const etapa of config.etapas) {
-            if (!etapa.solucao) continue;
-            const preparado = rastrear(etapa.solucao);
+            const codigo = etapa.solucao ?? etapa.observacao?.codigo;
+            if (!codigo) continue;
+            const preparado = rastrear(codigo);
             assert.ok(preparado && compila(preparado.codigo), `${tutorial}#${etapa.id}`);
-            assert.equal(preparado.codigo.split('\n').length, etapa.solucao.split('\n').length, `${tutorial}#${etapa.id}`);
+            assert.equal(preparado.codigo.split('\n').length, codigo.split('\n').length, `${tutorial}#${etapa.id}`);
+            for (const trecho of etapa.observacao ? (etapa.paradas ?? []) : []) {
+                assert.ok(codigo.split('\n').some((linha, i) => linha.includes(trecho) && preparado.linhas.includes(i + 1)), `${tutorial}#${etapa.id}: ${trecho}`);
+            }
             conferidos++;
         }
     }

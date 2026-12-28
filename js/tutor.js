@@ -420,6 +420,8 @@ function limparTela({ titulo, contagem, comCodigo = false }) {
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
     indice = -1;
+    editor.definirSomenteLeitura(false);
+    $('#executar').hidden = false;
     $('#titulo').textContent = titulo;
     $('#contagem').textContent = contagem;
     $('#conteudo').replaceChildren();
@@ -608,6 +610,8 @@ function abrirModoLivre(lingInicial = 'js') {
     pagina = undefined;
     modoLivre = true;
     atualizarPosicaoTutor();
+    editor.definirSomenteLeitura(false);
+    $('#executar').hidden = false;
     linguagemLivre = ['js', 'html', 'css'].includes(lingInicial) ? lingInicial : 'js';
     codigoLivre = {
         html: lerRascunhoLivre('html'),
@@ -843,7 +847,8 @@ function irParaEtapa(novoIndice) {
 function entrar(novoIndice) {
     const etapa = config.etapas[novoIndice];
     const temCodigo = Boolean(etapa.objetivos?.length);
-    limparTela({ titulo: etapa.titulo, contagem: `Etapa ${novoIndice + 1} de ${config.etapas.length}`, comCodigo: temCodigo });
+    const temObservacao = Boolean(etapa.observacao);
+    limparTela({ titulo: etapa.titulo, contagem: `Etapa ${novoIndice + 1} de ${config.etapas.length}`, comCodigo: temCodigo || temObservacao });
     indice = novoIndice;
     cumpridos = new Set();
     dicasDadas = 0;
@@ -871,15 +876,22 @@ function entrar(novoIndice) {
         const dicas = criar('ol', 'dicas');
         dicas.id = 'dicas';
         conteudo.append(criar('h3', 'titulo-objetivos', 'Sua vez'), objetivos, dicas);
+    }
 
-        editor.codigo = progresso.codigos[etapa.id] ?? codigoAnterior(novoIndice);
+    if (temCodigo || temObservacao) {
+        editor.codigo = temObservacao ? etapa.observacao.codigo : (progresso.codigos[etapa.id] ?? codigoAnterior(novoIndice));
+        editor.definirSomenteLeitura(temObservacao);
+        $('#executar').hidden = temObservacao;
+        $('#area-codigo .barra h2').textContent = temObservacao
+            ? 'Exemplo · script.js (somente leitura)'
+            : (ARQUIVO_POR_LINGUAGEM[linguagemAtual()] ?? 'script.js');
         $('#estado-pagina').textContent = '';
         limparConsole();
         const ling = linguagemAtual();
         palco.rodar(montarPedidoPalco(pagina, ling === 'js' ? '' : editor.codigo, ling));
         depurador.limpar();
         editor.marcarTrechos(ling === 'js' ? (etapa.paradas ?? []) : []);
-        marcarNoCodigo();
+        if (temCodigo) marcarNoCodigo();
     }
     guardar();
     oferecerAcoes();
@@ -925,6 +937,7 @@ function codigoMudou(codigo) {
     }
     if (indice < 0) return;
     const etapa = config.etapas[indice];
+    if (!etapa.objetivos?.length) return;
     const ling = linguagemAtual();
     progresso.codigos[etapa.id] = codigo;
     guardar();

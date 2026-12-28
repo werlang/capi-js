@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
+import { runInNewContext } from 'node:vm';
 import { ajudaPara, codigoCombina, codigoDePartida, ehLista, linhasNovas, semComentarios, validarConfig, validarEntrada, validarLista } from '../js/regras.js';
 import { explicarErro } from '../js/erros.js';
 
@@ -36,6 +37,58 @@ test('as ajudas do placar reconhecem os enganos que descrevem', function() {
     assert.match(ajudaPara(somar, "b.addEventListener('click', function() {\n let pontos = 0;\n});"), /dentro/);
     assert.match(ajudaPara(fim, 'if (pontos = 5) {}'), /===/);
     assert.match(ajudaPara(fim, "b.addEventListener('click', function() {\n});\nif (pontos === 5) {}"), /fora do evento/);
+});
+
+test('o placar separa previsão e observação da implementação, preservando o código anterior', function() {
+    const config = ler('exemplos/placar/tutor.json');
+    const indiceFim = config.etapas.findIndex(etapa => etapa.id === 'fim');
+    const observacao = config.etapas[indiceFim - 1];
+    const somar = config.etapas.find(etapa => etapa.id === 'somar');
+    assert.equal(observacao.id, 'observar-fim');
+    assert.deepEqual(observacao.blocos.map(bloco => bloco.tipo), ['aposta', 'quiz']);
+    assert.equal(observacao.objetivos, undefined);
+    assert.ok(observacao.paradas.every(trecho => observacao.observacao.codigo.includes(trecho)));
+    assert.equal(codigoDePartida(config, indiceFim), somar.solucao);
+    assert.equal(config.etapas[indiceFim].blocos, undefined);
+
+    const visor = { textContent: '' };
+    const mensagem = { textContent: '' };
+    const botao = {
+        disabled: false,
+        addEventListener(tipo, funcao) {
+            assert.equal(tipo, 'click');
+            this.aoClicar = funcao;
+        },
+        clicar() {
+            if (!this.disabled) this.aoClicar();
+        }
+    };
+    const elementos = { '#pontos': visor, '#aviso': mensagem, '#btn-ponto': botao };
+    runInNewContext(observacao.observacao.codigo, { document: { querySelector: seletor => elementos[seletor] } });
+    botao.clicar();
+    assert.equal(String(visor.textContent), '4');
+    assert.equal(mensagem.textContent, 'Valendo!');
+    botao.clicar();
+    assert.equal(String(visor.textContent), '5');
+    assert.equal(mensagem.textContent, 'Fim de jogo!');
+    assert.equal(botao.disabled, true);
+    botao.clicar();
+    assert.equal(String(visor.textContent), '5');
+});
+
+test('observação exige JavaScript e código próprio em lição sem objetivos', function() {
+    const config = ler('exemplos/placar/tutor.json');
+    const etapa = config.etapas.find(item => item.id === 'observar-fim');
+    assert.deepEqual(validarConfig(config), []);
+
+    etapa.observacao.codigo = ' ';
+    assert.ok(validarConfig(config).some(problema => problema.includes('"observacao" precisa de "codigo"')));
+    etapa.observacao.codigo = 'console.log(1);';
+    etapa.solucao = 'console.log(1);';
+    assert.ok(validarConfig(config).some(problema => problema.includes('lição sem objetivos, inicio ou solucao')));
+    delete etapa.solucao;
+    config.linguagem = 'css';
+    assert.ok(validarConfig(config).some(problema => problema.includes('"observacao" só funciona com JavaScript')));
 });
 
 test('o código de partida vem da solução anterior', function() {

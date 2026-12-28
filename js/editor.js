@@ -55,6 +55,7 @@ export class Editor {
     #parada = null;
     #acesas = [];
     #linguagem = 'js';
+    #somenteLeitura = false;
     /** Linhas com ponto de parada. */
     pontos = new Set();
 
@@ -84,6 +85,8 @@ export class Editor {
             } else if (evento.key === 'F9') {
                 evento.preventDefault();
                 this.alternarPonto(this.#campo.value.slice(0, this.#campo.selectionStart).split('\n').length);
+            } else if (this.#somenteLeitura) {
+                return;
             } else if (evento.key === 'Escape') {
                 this.#soltarTab = true;
             } else if (evento.key === 'Tab' && !evento.shiftKey && !this.#soltarTab) {
@@ -134,6 +137,9 @@ export class Editor {
                 aoCursor: this.#aoCursor
             });
             this.#cm = cm;
+            cm.definirCodigo(this.#campo.value);
+            cm.definirLinguagem(this.#linguagem);
+            cm.definirSomenteLeitura(this.#somenteLeitura);
             this.#folha.remove();
             this.#syncMarcas();
         } catch {
@@ -159,6 +165,7 @@ export class Editor {
 
     /** Insere texto na posição do cursor (ou substitui a seleção atual) e foca o editor. */
     inserir(texto) {
+        if (this.#somenteLeitura) return;
         if (this.#cm) {
             this.#cm.inserir(texto);
         } else {
@@ -195,6 +202,15 @@ export class Editor {
         this.#campo.setAttribute('aria-label', ROTULO_LINGUAGEM[this.#linguagem]);
         if (this.#cm) this.#cm.definirLinguagem(this.#linguagem);
         this.#syncMarcas();
+    }
+
+    definirSomenteLeitura(somenteLeitura) {
+        this.#somenteLeitura = somenteLeitura;
+        this.#campo.readOnly = somenteLeitura;
+        this.#campo.setAttribute('aria-label', somenteLeitura
+            ? 'Código de exemplo, somente leitura. F9 marca um ponto de parada na linha.'
+            : ROTULO_LINGUAGEM[this.#linguagem]);
+        this.#cm?.definirSomenteLeitura(somenteLeitura);
     }
 
     /** Põe ou tira um ponto de parada. Linha sem instrução passa a marca para a próxima que tenha. */

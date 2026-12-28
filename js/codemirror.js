@@ -51,7 +51,7 @@ export async function criarEditorCodeMirror(lugar, {
     aoCursor
 }) {
     const [
-        { Compartment, RangeSet, RangeSetBuilder, StateEffect, StateField },
+        { Compartment, EditorState, RangeSet, RangeSetBuilder, StateEffect, StateField },
         { Decoration, EditorView, GutterMarker, drawSelection, highlightActiveLine, keymap, lineNumberMarkers, lineNumbers },
         { defaultKeymap, history, historyKeymap, indentWithTab },
         { HighlightStyle, bracketMatching, indentOnInput, syntaxHighlighting },
@@ -72,6 +72,16 @@ export async function criarEditorCodeMirror(lugar, {
     };
 
     const compartimentoLinguagem = new Compartment();
+    const compartimentoLeitura = new Compartment();
+    const leitura = somenteLeitura => [
+        EditorState.readOnly.of(somenteLeitura),
+        EditorView.editable.of(!somenteLeitura),
+        ...(somenteLeitura ? [EditorView.contentAttributes.of({
+            tabindex: '0',
+            'aria-readonly': 'true',
+            'aria-label': 'Código de exemplo, somente leitura. F9 marca um ponto de parada na linha.'
+        })] : [])
+    ];
     const definirMarcas = StateEffect.define();
 
     const marcadorPonto = new (class extends GutterMarker {
@@ -225,6 +235,7 @@ export async function criarEditorCodeMirror(lugar, {
             syntaxHighlighting(coresTutor),
             temaTutor,
             compartimentoLinguagem.of(extensaoLinguagem(linguagem)),
+            compartimentoLeitura.of(leitura(false)),
             campoDecoracoes,
             campoPontos,
             keymap.of([
@@ -294,6 +305,9 @@ export async function criarEditorCodeMirror(lugar, {
         definirLinguagem(novaLinguagem) {
             linguagemAtual = novaLinguagem;
             view.dispatch({ effects: compartimentoLinguagem.reconfigure(extensaoLinguagem(novaLinguagem)) });
+        },
+        definirSomenteLeitura(somenteLeitura) {
+            view.dispatch({ effects: compartimentoLeitura.reconfigure(leitura(somenteLeitura)) });
         },
         inserir(texto) {
             const { from, to } = view.state.selection.main;

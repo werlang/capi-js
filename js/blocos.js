@@ -82,7 +82,7 @@ function aposta(bloco, { config } = {}) {
         if (revelada) return;
         escolhida = indice;
         botoes.forEach((botao, i) => botao.setAttribute('aria-pressed', String(i === indice)));
-        retorno.textContent = 'Aposta feita. Execute o código para descobrir.';
+        retorno.textContent = 'Aposta feita. Conclua a etapa para conferir.';
     }, config?.linguagem ?? 'js');
     elemento.prepend(criar('p', 'etiqueta', 'Aposte antes de executar'));
     return {

@@ -11,7 +11,7 @@ O sistema é 100% estático (HTML, CSS e JavaScript puro). Ele não precisa de s
 O motor é sempre o mesmo. Todo o conteúdo de um exercício fica em um único arquivo **`tutor.json`**, que traz:
 
 - o `html` e o `css` da página do exercício;
-- as `etapas`, com textos, blocos interativos (`info`, `quiz`, `aposta`, `animacao`, `ordenar`, `experimento`), dicas e soluções;
+- as `etapas`, com textos, blocos interativos (`info`, `quiz`, `aposta`, `animacao`, `ordenar`, `experimento`), exemplos de observação no depurador, dicas e soluções;
 - os `objetivos` e o `roteiro` que o tutor executa para testar o código do aluno na página isolada.
 
 Quando o aluno abre o tutorial:

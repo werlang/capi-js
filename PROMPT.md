@@ -67,17 +67,20 @@ Em `abertura`, `fala`, `vitoria`, `texto`, `nota`, `retorno`, `porque`, `dicas`,
 | `vitoria` | string | sim | 1–2 frases consolidando o que foi aprendido ao concluir a etapa. |
 | `blocos` | array | não* | Lista de blocos (ver tipos permitidos abaixo). |
 | `inicio` | string | na 1ª com código | Código de partida do editor. Nas próximas etapas com código, omita para o aluno continuar do próprio código. |
+| `observacao` | object | não | Somente em lição standalone de JavaScript: `{ "codigo": "..." }` mostra um exemplo completo **somente para leitura**, executável com o depurador real. Não use `inicio` nem `solucao` nessa etapa. |
 | `objetivos` | array | não* | Lista de objetivos. Se presente, a etapa é de **prática com código**. Se ausente/vazia, a etapa é **standalone (só lição)**. |
 | `entradas` | array | não | Lista de `string \| number \| boolean \| null` consumidas em ordem por `prompt()`/`confirm()` no teste automático. |
 | `roteiro` | array | não | Passos de ação e verificação executados pelo tutor na página. |
-| `paradas` | array | não | Lista de strings (trechos exatos de código que já existam no código de partida da etapa) para já virem com ponto de parada. |
+| `paradas` | array | não | Lista de strings (trechos exatos de código que já existam no código de partida ou em `observacao.codigo`) para já virem com ponto de parada. |
 | `ajudas` | array | não | Lista de ajudas automáticas (ver seção 5). |
 | `dicas` | array | se tiver `objetivos` | Array não vazio de strings (recomenda-se 3 dicas em progressão). |
 | `solucao` | string | se tiver `objetivos` | Código completo ao final da etapa (deve passar em todos os objetivos). |
 
 \* Toda etapa precisa ter `blocos` ou `objetivos`.
 - **Etapa com `objetivos` (prática no código):** aceita em `blocos` **apenas** `info` e `aposta`.
-- **Etapa sem `objetivos` (lição standalone):** precisa ter em `blocos` pelo menos um `quiz` ou `ordenar` para o aluno concluir a etapa.
+- **Etapa sem `objetivos` (lição standalone):** precisa ter em `blocos` pelo menos um `quiz` ou `ordenar` para o aluno concluir a etapa. Sem `observacao`, o editor fica oculto; com `observacao`, o editor mostra o exemplo para leitura e o botão **Passo a passo**.
+
+Em uma etapa de observação, o código deve funcionar por si só com o HTML da raiz e não depende do código que o aluno escreveu em etapas anteriores. Ele não substitui nem salva o código do aluno; a prática seguinte continua a partir da última etapa com `solucao`. `aposta` é opcional e sua resposta só é revelada ao concluir a etapa; ela não obriga o aluno a apostar nem bloqueia a observação. Use `quiz` ou `ordenar` para concluir.
 
 ### 3. Os 6 tipos de bloco (`blocos`)
 
@@ -124,7 +127,8 @@ Atenção: em `quiz`, `opcoes` é um **array de objetos `{ texto, retorno }`**. 
 ```
 (`codigo` é opcional.)
 
-#### `animacao` — execução passo a passo *(exclusivo de etapa sem `objetivos`)*
+#### `animacao` — simulação passo a passo *(exclusivo de etapa sem `objetivos`)*
+Os quadros são preparados no JSON; o código não é executado pelo depurador. Para execução real, use `observacao`.
 Regras estritas de tipo para cada item em `quadros`:
 - `linha`: inteiro **1-based** (de `1` até o total de linhas de `codigo`).
 - `nota`: string curta explicando o que aquela linha faz.
@@ -225,16 +229,19 @@ Cada item tem `fala` (string) e **ao menos uma** condição:
 3. **Misturar `padrao` e `roteiro` no mesmo objetivo:** se um `id` tem `padrao`, ele não pode ser citado em nenhum passo de `roteiro`.
 4. **Colocar `"erro"` dentro do `roteiro`:** o campo `"erro"` fica sempre no objeto dentro de `"objetivos"`.
 5. **Misturar blocos de lição com código:** `animacao`, `ordenar`, `quiz` e `experimento` nunca podem ficar em etapa com `objetivos`.
-6. **Etapa sem `objetivos` sem bloco que conclui:** toda etapa standalone precisa de pelo menos um `quiz` ou `ordenar`.
+6. **Etapa sem `objetivos` sem bloco que conclui:** toda etapa standalone, inclusive com `observacao`, precisa de pelo menos um `quiz` ou `ordenar`.
 7. **Colocar `onclick="..."` ou lógica pronta no `"html"`:** isso quebra a conexão com o código do aluno e faz o código de partida passar sozinho.
 8. **Usar `id` de objetivo em `ajudas[].seErro`:** `seErro` testa a mensagem de exceção do JavaScript.
 9. **Colocar em `paradas` um trecho que não exista** no código de partida daquela etapa.
 10. **Usar Markdown de lista/título (`\n-`, `1.`, `###`) ou HTML dentro de textos.**
+11. **Confundir observação com prática:** não coloque `objetivos`, `inicio` ou `solucao` na etapa com `observacao`; não trate `animacao` como execução real.
 
 ## Diretrizes didáticas
 
-- **Separe conceito de prática:** sempre que introduzir um conceito novo, crie uma etapa standalone (sem `objetivos`) combinando `animacao`/`experimento` com `quiz`/`ordenar` (pode usar um exemplo análogo). Nas etapas com `objetivos`, mantenha o painel limpo e 100% focado no exercício (no máximo `info` e/ou `aposta`).
-- **Uma ideia nova por etapa:** de 3 a 8 etapas no total; cada etapa com código pede apenas 1 a 5 linhas novas e 2 a 4 objetivos obrigatórios (mais 0 ou 1 `extra: true`).
+- **Planeje momentos distintos:** para cada conceito novo, organize a sequência **prever → observar → explicar → implementar**. Na lição standalone, proponha uma `aposta` antes de uma observação pertinente e use `quiz` ou `ordenar` para verificar a compreensão; na etapa seguinte, peça ao aluno que implemente a ideia no próprio exercício. A aposta não bloqueia a observação: escreva as instruções nessa ordem e não diga que é obrigatório apostar para prosseguir.
+- **Escolha a observação adequada:** para depurar código JavaScript real, use `observacao.codigo` completo e, se útil, `paradas` com trechos presentes nele; explique como iniciar **Passo a passo**, interagir com a página e usar **Próximo passo** / **Continuar**. Para uma simulação preparada, use `animacao`; para experimentar uma página, use `experimento`. Não mande abrir o depurador em lição sem `observacao`.
+- **Mantenha a prática focada:** não junte aposta, demonstração e lista de objetivos de implementação na mesma etapa. Etapas com `objetivos` devem priorizar a tarefa do aluno; use `info` apenas como consulta necessária, não como mais uma lição.
+- **Uma ideia nova por etapa:** procure usar de 3 a 8 etapas no total, mas acrescente as necessárias para separar os momentos de aprendizagem em vez de condensá-los. Cada etapa com código pede apenas 1 a 5 linhas novas e 2 a 4 objetivos obrigatórios (mais 0 ou 1 `extra: true`).
 - **HTML sempre à mão:** na primeira etapa com código (e sempre que novos elementos entrarem), coloque um `info` recolhível com os IDs/classes reais.
 - **Escada de 3 `dicas`:** (1) conceitual, (2) estrutural (formato sem entregar pronto), (3) quase-solução.
 - **Feedback claro em PT-BR:** frases curtas, acentuação correta, sem jargão não explicado. O `erro` explica o que apareceu (`{recebido}`) e onde olhar. A `vitoria` consolida o aprendizado em 1–2 frases.
@@ -242,8 +249,8 @@ Cada item tem `fala` (string) e **ao menos uma** condição:
 ## Verificação antes de entregar
 
 1. **Formato:** JSON válido, `versao: 1`, `html` não vazio e sem `onclick`/JS inline, IDs únicos, `memoria` sempre objeto `{}` em `animacao`, `aposta.opcoes` só strings, `quiz.opcoes` só `{ texto, retorno }`, nenhum objetivo mistura `padrao` com `roteiro`, todo `"erro"` está em `objetivos`.
-2. **Didática:** nenhuma etapa com `objetivos` tem bloco de lição; toda etapa sem `objetivos` tem `quiz` ou `ordenar`; `dicas` em progressão; IDs do HTML apresentados antes de serem cobrados.
-3. **Simulação:** a `solucao` de cada etapa passa em **todos** os objetivos e não dispara nenhuma ajuda (sem `seErro`); o código de partida **não** passa sozinho em todos os objetivos obrigatórios; `paradas` existem no código de partida.
+2. **Didática:** previsão e observação precedem a implementação em etapas distintas; nenhuma etapa com `objetivos` tem bloco de lição; toda etapa sem `objetivos` tem `quiz` ou `ordenar`; `dicas` em progressão; IDs do HTML apresentados antes de serem cobrados.
+3. **Execução:** a `solucao` de cada etapa passa em **todos** os objetivos e não dispara nenhuma ajuda (sem `seErro`); o código de partida **não** passa sozinho em todos os objetivos obrigatórios; `paradas` existem no código apresentado. Execute também cada `observacao.codigo`, incluindo interações e pontos de parada; `?conferir` verifica a preparação, as paradas e a inicialização, mas não testa automaticamente os cliques de observação.
 4. **Remoção de dependências:** o `"html"` não depende de arquivos locais inexistentes (`style.css`, `script.js`).
 
 ## Saída esperada

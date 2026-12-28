@@ -44,17 +44,20 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 | `fala` | sim | A lição, em até 3 frases. |
 | `blocos` | não | Atividades, na ordem em que aparecem. |
 | `inicio` | na primeira com código | Código de partida. Sem ele, o aluno continua do próprio código. |
-| `objetivos` | não | O que fazer no código. Sem objetivos, a etapa não mostra o editor. |
+| `observacao` | não | Em lição de JavaScript, `{ "codigo": "..." }` mostra um exemplo completo somente para leitura, executável com **Passo a passo**. Não use junto com `objetivos`, `inicio` ou `solucao`. |
+| `objetivos` | não | O que fazer no código. Sem objetivos e sem `observacao`, a etapa não mostra o editor. |
 | `entradas` | não | Respostas pré-definidas para `prompt()` e `confirm()` durante o teste automático (ex.: `["Ana", "10"]`; `null` simula Cancelar). |
 | `roteiro` | não | O que o cursor faz e confere na página. |
-| `paradas` | não | Trechos de código que já chegam com ponto de parada. Ex.: `["pontos = pontos + 1"]`. Só marca se o trecho já existir no código de partida. |
+| `paradas` | não | Trechos de código que já chegam com ponto de parada. Ex.: `["pontos = pontos + 1"]`. Devem existir no código de partida ou no exemplo de observação. |
 | `ajudas` | não | Respostas para enganos previsíveis. |
 | `dicas` | com objetivos | Da mais leve à mais direta. Depois delas, aparece a solução. |
 | `solucao` | com objetivos | Código completo ao fim da etapa. |
 | `vitoria` | sim | O que o aluno acabou de aprender. |
 
-- **Etapa sem `objetivos` (lição standalone):** aparece em tela limpa (sem editor) e **precisa** ter ao menos um bloco `quiz` ou `ordenar`, porque é ele que conclui a etapa.
+- **Etapa sem `objetivos` (lição standalone):** **precisa** ter ao menos um bloco `quiz` ou `ordenar`, porque é ele que conclui a etapa. Sem `observacao`, aparece sem editor; com `observacao`, exibe o exemplo somente para leitura e o depurador real.
 - **Etapa com `objetivos` (prática no código):** só aceita blocos de apoio (`info` e `aposta`). Blocos de lição (`animacao`, `ordenar`, `quiz`, `experimento`) devem sempre ficar em etapas próprias sem `objetivos`.
+
+O código de `observacao` deve funcionar com o HTML da raiz, sem depender do código salvo do aluno. Ele não altera o progresso do aluno nem é usado como ponto de partida da prática seguinte. A aposta é opcional, não bloqueia a observação e é revelada ao concluir a etapa. Para separar os momentos de aprendizagem, prefira previsão e observação antes de uma etapa de implementação.
 
 ## Blocos
 
@@ -63,7 +66,7 @@ Nos textos, `` `código` `` vira código e `**palavra**` vira destaque. HTML nã
 | `info` | `titulo`, `texto`, `codigo`? | não |
 | `quiz` | `pergunta`, `codigo`?, `opcoes: [{ texto, retorno }]`, `correta` | sim, ao acertar |
 | `aposta` | `pergunta`, `codigo`?, `opcoes: ["..."]`, `correta`, `porque` | não; é revelada ao cumprir a etapa |
-| `animacao` | `titulo`?, `codigo`, `quadros: [{ linha, nota, memoria?, tela? }]` | não |
+| `animacao` | `titulo`?, `codigo`, `quadros: [{ linha, nota, memoria?, tela? }]` (simulação preparada, sem executar o código) | não |
 | `ordenar` | `pedido`, `linhas` (na ordem certa), `retorno` | sim, ao montar |
 | `experimento` | `convite`, `html`, `css`?, `js`?, `altura`? ou `pagina: true` | não |
 
@@ -136,6 +139,8 @@ O editor já traz isso em toda etapa com código, sem configurar nada:
 - **Executar:** testa a etapa sem parar. Depois do teste, os pontos valem quando o aluno mexe na página.
 
 O código roda de uma vez e é gravado; o aluno anda pela gravação. Por isso, temporizadores continuam correndo enquanto ele olha um passo. A gravação guarda até 1500 passos por vez. Funções de uma linha sem chaves, como `x => x * 2`, contam como um passo só.
+
+Em etapas com `observacao`, use **Passo a passo** para executar o exemplo somente para leitura. A conferência do professor verifica a preparação, as paradas e a inicialização do exemplo; interações posteriores devem ser testadas manualmente.
 
 ## Limites desta versão
 

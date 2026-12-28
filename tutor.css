@@ -817,6 +817,16 @@ code { padding: 1px 5px; border-radius: 5px; background: var(--papel-2); color: 
     strong { color: var(--tinta); }
 }
 
+.rodape-links {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 16px;
+
+    a { padding: 4px 0; color: inherit; }
+    a:hover { color: var(--verde); }
+}
+
 .rodape-github {
     display: inline-flex;
     align-items: center;

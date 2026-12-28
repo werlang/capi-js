@@ -1093,7 +1093,16 @@ function criarRodape() {
     icone.append(path);
 
     linkGithub.append(icone, criar('span', '', 'werlang/capi-js'));
-    rodape.append(assinatura, linkGithub);
+    // Links de verdade (as abas são botões) para buscadores acharem cada tela e para abrir em nova guia.
+    const navegacao = criar('nav', 'rodape-links');
+    navegacao.setAttribute('aria-label', 'Páginas do CapiJs');
+    [['?aluno', 'Para alunos'], ['?professor', 'Para professores'], ['?livre', 'Editor livre']].forEach(([href, texto]) => {
+        const link = criar('a', '', texto);
+        link.href = href;
+        navegacao.append(link);
+    });
+
+    rodape.append(assinatura, navegacao, linkGithub);
     return rodape;
 }
 

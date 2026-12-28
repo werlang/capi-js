@@ -12,6 +12,7 @@ import { montarInicio } from './inicio.js';
 import { seoDaTela, seoDoConteudo } from './seo.js';
 import { COLA_RAPIDA, CSS_BASE_LIVRE, EXEMPLOS_LIVRE, HTML_BASE_LIVRE, extrairIdsHtml } from './livre.js';
 import { criarAjudaLivre, INSTRUCAO_AJUDA_LIVRE } from './ajuda-livre.js';
+import { posicionarTutor } from './posicao-tutor.js';
 
 const $ = seletor => document.querySelector(seletor);
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -50,6 +51,17 @@ let ultimaAjuda = '';
 
 const ARQUIVO_POR_LINGUAGEM = { js: 'script.js', html: 'index.html', css: 'style.css' };
 const linguagemAtual = () => (modoLivre ? linguagemLivre : (config?.linguagem ?? 'js'));
+
+function atualizarPosicaoTutor() {
+    posicionarTutor({
+        tutor: $('#tutor'),
+        fala: $('#fala'),
+        rolagem: $('#rolagem'),
+        areaCodigo: $('#area-codigo'),
+        modoLivre,
+        telaEstreita: telaEstreita.matches
+    });
+}
 
 async function buscarTexto(url) {
     const resposta = await fetch(url, { cache: 'no-store' });
@@ -143,6 +155,7 @@ async function iniciar() {
 
 async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInline = false, conferir = false }) {
     modoLivre = false;
+    atualizarPosicaoTutor();
     ajudaLivre.interromper();
     listaAtual = { config: novaLista, idOrigem, base, exigirHtmlInline };
     indiceExercicio = -1;
@@ -262,6 +275,7 @@ async function abrirExercicioDaLista(i) {
 
 async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCustomizada = '', conferir = false }) {
     modoLivre = false;
+    atualizarPosicaoTutor();
     ajudaLivre.interromper();
     config = novoConfig;
     pagina = novaPagina;
@@ -484,6 +498,7 @@ async function mostrarInicio() {
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
     indice = -1;
     modoLivre = false;
+    atualizarPosicaoTutor();
     listaAtual = null;
     indiceExercicio = -1;
     config = undefined;
@@ -592,6 +607,7 @@ function abrirModoLivre(lingInicial = 'js') {
     config = undefined;
     pagina = undefined;
     modoLivre = true;
+    atualizarPosicaoTutor();
     linguagemLivre = ['js', 'html', 'css'].includes(lingInicial) ? lingInicial : 'js';
     codigoLivre = {
         html: lerRascunhoLivre('html'),
@@ -1114,6 +1130,7 @@ $('#passo-a-passo').addEventListener('click', executarPassoAPasso);
 $('#lista').addEventListener('click', mostrarLista);
 $('#voltar-lista').addEventListener('click', () => listaAtual && mostrarListaExercicios());
 $('#limpar-console').addEventListener('click', limparConsole);
+telaEstreita.addEventListener('change', atualizarPosicaoTutor);
 
 // Fica no fim do módulo: o ?livre usa constantes declaradas ao longo do arquivo.
 iniciar();

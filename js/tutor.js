@@ -9,6 +9,7 @@ import { explicarErro } from './erros.js';
 import { Palco } from './palco.js';
 import { conferirLista, conferirTutorial } from './conferencia.js';
 import { montarInicio } from './inicio.js';
+import { seoDaTela, seoDoConteudo } from './seo.js';
 import { COLA_RAPIDA, CSS_BASE_LIVRE, EXEMPLOS_LIVRE, HTML_BASE_LIVRE, dicaContextual, extrairIdsHtml } from './livre.js';
 
 const $ = seletor => document.querySelector(seletor);
@@ -50,12 +51,32 @@ let ultimaAjuda = '';
 const ARQUIVO_POR_LINGUAGEM = { js: 'script.js', html: 'index.html', css: 'style.css' };
 const linguagemAtual = () => (modoLivre ? linguagemLivre : (config?.linguagem ?? 'js'));
 
-iniciar();
-
 async function buscarTexto(url) {
     const resposta = await fetch(url, { cache: 'no-store' });
     if (!resposta.ok) throw new Error(`Não consegui carregar ${url} (${resposta.status}).`);
     return resposta.text();
+}
+
+/**
+ * Atualiza título, descrição e URL canônica no `<head>`. Sem `canonica`, a tela fica fora dos buscadores.
+ *
+ * @param {{ titulo: string, descricao?: string, canonica?: string | null }} seo Dados vindos de `js/seo.js`.
+ */
+function aplicarSeo({ titulo, descricao, canonica }) {
+    document.title = titulo;
+    if (descricao) $('meta[name="description"]').content = descricao;
+    document.head.querySelectorAll('link[rel="canonical"], meta[name="robots"]').forEach(item => item.remove());
+    if (canonica) {
+        const link = criar('link');
+        link.rel = 'canonical';
+        link.href = canonica;
+        document.head.append(link);
+    } else {
+        const robos = criar('meta');
+        robos.name = 'robots';
+        robos.content = 'noindex';
+        document.head.append(robos);
+    }
 }
 
 async function iniciar() {
@@ -173,7 +194,7 @@ function mostrarListaExercicios() {
     });
     const concluidos = estados.filter(item => item.concluido).length;
 
-    document.title = `${lista.titulo} | CapiJs`;
+    aplicarSeo(seoDoConteudo(lista, location.href));
     $('#nome-exercicio').textContent = 'Lista de exercícios';
     $('#titulo').textContent = lista.titulo;
     $('#contagem').textContent = `${concluidos} de ${total} ${total === 1 ? 'exercício concluído' : 'exercícios concluídos'}`;
@@ -246,7 +267,7 @@ async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCusto
     caixaDicaLivre = null;
     config = novoConfig;
     pagina = novaPagina;
-    document.title = `${config.titulo} | CapiJs`;
+    aplicarSeo(seoDoConteudo(config, location.href));
     $('#nome-exercicio').textContent = config.titulo;
     $('#nome-tutor').textContent = config.tutor?.nome ?? 'Capi';
     document.body.classList.remove('sem-tutorial');
@@ -480,21 +501,18 @@ async function mostrarInicio() {
     const modoInicial = resolverModoInicio(location.search);
     const CABECALHOS = {
         inicio: {
-            tituloPagina: 'CapiJs',
             nome: 'CapiJs',
             titulo: 'Aprenda código um passo de cada vez',
             contagem: 'Tutoriais guiados de JS, HTML e CSS no navegador',
             url: location.pathname
         },
         aluno: {
-            tituloPagina: 'CapiJs · Aluno',
             nome: 'CapiJs · Aluno',
             titulo: 'Abrir um exercício',
             contagem: 'Pratique JS, HTML e CSS passo a passo',
             url: `${location.pathname}?aluno`
         },
         professor: {
-            tituloPagina: 'CapiJs · Professor',
             nome: 'CapiJs · Professor',
             titulo: 'Crie e compartilhe tutoriais',
             contagem: 'Assistente em 4 passos e montador de listas',
@@ -511,7 +529,7 @@ async function mostrarInicio() {
         aoAbrirLivre: () => abrirModoLivre('js'),
         aoTrocarModo(modo) {
             const cabecalho = CABECALHOS[modo] ?? CABECALHOS.inicio;
-            document.title = cabecalho.tituloPagina;
+            aplicarSeo(seoDaTela(modo, location.href));
             $('#nome-exercicio').textContent = cabecalho.nome;
             $('#titulo').textContent = cabecalho.titulo;
             $('#contagem').textContent = cabecalho.contagem;
@@ -598,7 +616,7 @@ function abrirModoLivre(lingInicial = 'js') {
         // Em contextos restritos, apenas troca a tela.
     }
 
-    document.title = 'Editor livre | CapiJs';
+    aplicarSeo(seoDaTela('livre', location.href));
     $('#nome-exercicio').textContent = 'Editor livre';
     $('#titulo').textContent = 'Laboratório de código';
     $('#contagem').textContent = 'Projeto integrado · HTML, CSS e JS';
@@ -800,6 +818,7 @@ function executarLivre({ passoAPasso = false } = {}) {
 }
 
 function mostrarProblemas(frase, problemas) {
+    aplicarSeo({ titulo: 'Algo não abriu | CapiJs' });
     $('#titulo').textContent = 'Algo não abriu';
     const lista = criar('ul', 'problemas');
     problemas.forEach(problema => lista.append(criar('li', '', problema)));
@@ -1114,3 +1133,6 @@ $('#passo-a-passo').addEventListener('click', executarPassoAPasso);
 $('#lista').addEventListener('click', mostrarLista);
 $('#voltar-lista').addEventListener('click', () => listaAtual && mostrarListaExercicios());
 $('#limpar-console').addEventListener('click', limparConsole);
+
+// Fica no fim do módulo: o ?livre usa constantes declaradas ao longo do arquivo.
+iniciar();

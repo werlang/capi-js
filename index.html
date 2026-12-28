@@ -3,7 +3,21 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CapiJs</title>
+    <title>CapiJs: aprenda JavaScript, HTML e CSS passo a passo</title>
+    <meta name="description" content="Exercícios de JavaScript, HTML e CSS viram aulas guiadas no navegador, com dicas, quizzes e prévia ao vivo. Grátis, sem instalar nada e sem criar conta.">
+    <!-- A URL canônica e o noindex dependem da query string: quem define é o js/tutor.js (dados em js/seo.js). -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="CapiJs">
+    <meta property="og:locale" content="pt_BR">
+    <meta property="og:title" content="CapiJs: aprenda JavaScript, HTML e CSS passo a passo">
+    <meta property="og:description" content="Exercícios de JavaScript, HTML e CSS viram aulas guiadas no navegador, com dicas, quizzes e prévia ao vivo. Grátis, sem instalar nada e sem criar conta.">
+    <meta property="og:url" content="https://werlang.github.io/capi-js/">
+    <meta property="og:image" content="https://werlang.github.io/capi-js/icones/compartilhar.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Capi, a capivara do CapiJs, ao lado do texto: aprenda código um passo de cada vez">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#14784a">
     <link rel="stylesheet" href="tutor.css">
     <link rel="stylesheet" href="capi.css">
     <script type="module" src="js/tutor.js"
@@ -119,7 +133,12 @@
                 </div>
                 <p id="fala" role="status"></p>
             </div>
-            <div id="conteudo"></div>
+            <div id="conteudo">
+                <noscript>
+                    <p>Exercícios de JavaScript, HTML e CSS viram aulas guiadas no navegador, com dicas, quizzes e prévia ao vivo. Grátis, sem instalar nada e sem criar conta.</p>
+                    <p>Para usar o CapiJs, ative o JavaScript do navegador.</p>
+                </noscript>
+            </div>
         </div>
         <footer id="acoes"></footer>
     </aside>

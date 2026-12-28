@@ -19,6 +19,8 @@ Aplicação web **100% estática**, sem etapa de build, sem dependências de run
 | `js/inicio.js` | Tela inicial com 3 abas: **Conhecer** (apresentação didática no tom da Capi), **Sou aluno** (`?aluno`: upload/colar limpo, guia para montar `tutor.json` com IA e exemplos) e **Sou professor** (`?professor`: assistente guiado em 4 passos, conferência direta por arquivo, montador de listas e gerador de links/iframe). |
 | `js/capi.js` | Classe `Capi`: liga e desliga no SVG o humor (`feliz`, `pensando`), a fala, o olhar, as piscadas e a soneca. Com `prefers-reduced-motion`, só o humor muda. |
 | `js/carregador.js` | Funções **puras** (sem DOM): `normalizarUrl`, `resolverOrigemUrl`, `montarPaginaDoConfig`, `montarPedidoPalco`, `slugArquivo`, `chaveProgresso`, `chaveProgressoLista`, `montarListaJson`, `extrairPrompt`, `montarLinksCompartilhamento`. |
+| `js/seo.js` | Metadados de busca **puros** (sem DOM): `TELAS`, `seoDaTela`, `seoDoConteudo`. `aplicarSeo` (`js/tutor.js`) grava no `<head>`; conteúdo externo, enviado, com erro ou em `?conferir` recebe `noindex`. |
+| `icones/`, `manifest.webmanifest`, `sitemap.xml` | Ícone da Capi (`icone.svg` é a fonte dos PNGs), imagem de compartilhamento, manifesto e mapa do site. Exemplo novo no `catalogo.json` também entra no `sitemap.xml`. |
 | `js/regras.js` | Validação e regras **puras** (sem DOM): `LINGUAGENS`, `validarConfig`, `ehLista`, `validarLista`, `validarEntrada`, `semComentarios`, `codigoCombina`, `objetivosNoCodigo`, `ajudaPara`, `codigoDePartida`, `linhasNovas`. |
 | `js/palco.js` | `montarDocumento` e classe `Palco`: renderiza HTML+CSS+JS do aluno em `<iframe sandbox="allow-scripts allow-modals">` via `srcdoc` e controla o retrato do passo a passo. |
 | `js/corredor.js` | Script injetado no iframe: `localStorage` em memória, bloqueio de navegação, suporte a `alert`/`prompt`/`confirm` (simulados no teste automático e nativos com limite na interação livre), execução de roteiro, captura de erros, guarda de laço infinito (~3s / 500k iterações) e envio de lotes de passos via `postMessage`. |
@@ -77,7 +79,7 @@ Fonte de verdade: `validarConfig` em `js/regras.js` e `FORMATO.md`.
 ## 5. Convenções de implementação
 
 - Não adicionar bundler, framework, transpilação ou dependências npm de runtime.
-- Manter módulos puros (`js/carregador.js`, `js/regras.js`, `js/rastreador.js`, `js/erros.js`) livres de referências ao DOM para teste direto no Node.
+- Manter módulos puros (`js/carregador.js`, `js/regras.js`, `js/rastreador.js`, `js/erros.js`, `js/seo.js`) livres de referências ao DOM para teste direto no Node.
 - Manter textos de UI, comentários e documentação em PT-BR com ortografia/acentuação corretas.
 - Não usar `data-*` nem `dataset` para lógica de UI; preferir criação direta de nós e `addEventListener`.
 - Ao editar `js/regras.js`, `js/blocos.js`, `js/carregador.js` ou `tutor.json` de exemplo, atualizar testes em `testes/` e documentação correspondente (`FORMATO.md`, `PROMPT.md`, `README.md`).

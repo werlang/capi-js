@@ -10,7 +10,8 @@ import { Palco } from './palco.js';
 import { conferirLista, conferirTutorial } from './conferencia.js';
 import { montarInicio } from './inicio.js';
 import { seoDaTela, seoDoConteudo } from './seo.js';
-import { COLA_RAPIDA, CSS_BASE_LIVRE, EXEMPLOS_LIVRE, HTML_BASE_LIVRE, dicaContextual, extrairIdsHtml } from './livre.js';
+import { COLA_RAPIDA, CSS_BASE_LIVRE, EXEMPLOS_LIVRE, HTML_BASE_LIVRE, extrairIdsHtml } from './livre.js';
+import { criarAjudaLivre, INSTRUCAO_AJUDA_LIVRE } from './ajuda-livre.js';
 
 const $ = seletor => document.querySelector(seletor);
 const poucoMovimento = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -21,14 +22,13 @@ const editor = new Editor($('#editor'), { aoMudar: codigoMudou, aoExecutar: exec
 const capi = new Capi($('#capi'), { calmo: poucoMovimento });
 const palco = new Palco($('#pagina'));
 const depurador = new Depurador({ editor, palco, controles: $('#depurador'), variaveis: $('#variaveis') });
+const ajudaLivre = criarAjudaLivre({ falar });
 
 let embutido = false;
 let modoLivre = false;
 let linguagemLivre = 'js';
 let codigoLivre = { html: HTML_BASE_LIVRE, css: CSS_BASE_LIVRE, js: EXEMPLOS_LIVRE[0].js };
 let atualizarIdsLivre = null;
-let relogioDica;
-let caixaDicaLivre = null;
 let listaAtual = null;
 let indiceExercicio = -1;
 let config;
@@ -143,8 +143,7 @@ async function iniciar() {
 
 async function abrirLista({ novaLista, idOrigem = '', base = '', exigirHtmlInline = false, conferir = false }) {
     modoLivre = false;
-    clearTimeout(relogioDica);
-    caixaDicaLivre = null;
+    ajudaLivre.interromper();
     listaAtual = { config: novaLista, idOrigem, base, exigirHtmlInline };
     indiceExercicio = -1;
     config = undefined;
@@ -263,8 +262,7 @@ async function abrirExercicioDaLista(i) {
 
 async function abrirTutorial({ novoConfig, novaPagina, idOrigem = '', chaveCustomizada = '', conferir = false }) {
     modoLivre = false;
-    clearTimeout(relogioDica);
-    caixaDicaLivre = null;
+    ajudaLivre.interromper();
     config = novoConfig;
     pagina = novaPagina;
     aplicarSeo(seoDoConteudo(config, location.href));
@@ -368,6 +366,7 @@ function guardar() {
 /* ---------- Tutor ---------- */
 
 function falar(texto, humor = 'normal') {
+    ajudaLivre.interromper();
     const fala = $('#fala');
     escrever(fala, texto);
     reagir(humor);
@@ -479,8 +478,7 @@ function mostrarFinal() {
 async function mostrarInicio() {
     clearTimeout(relogioAjuda);
     clearTimeout(relogioPreview);
-    clearTimeout(relogioDica);
-    caixaDicaLivre = null;
+    ajudaLivre.interromper();
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -577,23 +575,14 @@ function salvarRascunhoLivre(ling, texto) {
 }
 
 function cursorMudou({ selecao, linha }) {
-    if (!modoLivre || !caixaDicaLivre) return;
-    clearTimeout(relogioDica);
-    relogioDica = setTimeout(() => {
-        if (!modoLivre || !caixaDicaLivre) return;
-        const dica = dicaContextual({ selecao, linha }, linguagemLivre);
-        if (!dica) return;
-        caixaDicaLivre.replaceChildren(
-            escrever(criar('span', 'dica-tag'), dica.titulo),
-            escrever(criar('p'), dica.texto)
-        );
-    }, 200);
+    if (!modoLivre) return;
+    ajudaLivre.atualizar({ selecao, linha }, linguagemLivre);
 }
 
 function abrirModoLivre(lingInicial = 'js') {
     clearTimeout(relogioAjuda);
     clearTimeout(relogioPreview);
-    clearTimeout(relogioDica);
+    ajudaLivre.interromper();
     blocos.forEach(bloco => bloco.parar?.());
     blocos = [];
     document.querySelectorAll('.confete').forEach(papel => papel.remove());
@@ -644,17 +633,7 @@ function abrirModoLivre(lingInicial = 'js') {
     });
     seletor.append(...botoesLing.map(item => item.botao));
 
-    // 2. Cartão de dica contextual ao vivo.
-    caixaDicaLivre = criar('div', 'dica-contextual');
-    caixaDicaLivre.setAttribute('role', 'status');
-    const resetarDica = () => {
-        caixaDicaLivre.replaceChildren(
-            criar('span', 'dica-tag', 'Dica contextual'),
-            escrever(criar('p'), 'Selecione um trecho ou clique numa linha do editor para eu explicar o que ela faz.')
-        );
-    };
-
-    // 3. Exemplos rápidos integrados (atualizam HTML + CSS + JS juntos).
+    // 2. Exemplos rápidos integrados (atualizam HTML + CSS + JS juntos).
     const secaoExemplos = criar('section', 'bloco secao-livre');
     const listaExemplos = criar('div', 'chips-livres');
     listaExemplos.replaceChildren(...EXEMPLOS_LIVRE.map(ex => (
@@ -667,7 +646,7 @@ function abrirModoLivre(lingInicial = 'js') {
     )));
     secaoExemplos.append(criar('h3', '', 'Exemplos rápidos'), listaExemplos);
 
-    // 4. Elementos da página (IDs clicáveis extraídos direto de index.html).
+    // 3. Elementos da página (IDs clicáveis extraídos direto de index.html).
     const secaoElementos = criar('section', 'bloco secao-livre');
     const chipsIds = criar('div', 'chips-livres');
     const atualizarChipsIds = () => {
@@ -690,12 +669,12 @@ function abrirModoLivre(lingInicial = 'js') {
     atualizarIdsLivre = atualizarChipsIds;
     secaoElementos.append(criar('h3', '', 'Elementos do index.html'), chipsIds);
 
-    // 5. Cola rápida da linguagem.
+    // 4. Cola rápida da linguagem.
     const blocoCola = criar('details', 'bloco bloco-info');
     const listaCola = criar('div', 'cola-lista');
     blocoCola.append(criar('summary', '', 'Cola rápida'), listaCola);
 
-    // 6. Dicas de depuração (JS).
+    // 5. Dicas de depuração (JS).
     const blocoDicas = criar('details', 'bloco bloco-info');
     blocoDicas.append(
         criar('summary', '', 'Dicas de depuração'),
@@ -735,17 +714,18 @@ function abrirModoLivre(lingInicial = 'js') {
         blocoDicas.hidden = ling !== 'js';
         preencherColaDaLinguagem(ling);
         atualizarChipsIds();
-        resetarDica();
         editor.codigo = codigoLivre[ling];
+        falar(INSTRUCAO_AJUDA_LIVRE);
         limparConsole();
         depurador.limpar();
         $('#estado-pagina').textContent = '';
         palco.rodar(paginaLivre({ comJs: false }));
     };
 
-    $('#conteudo').append(seletor, caixaDicaLivre, secaoExemplos, secaoElementos, blocoCola, blocoDicas);
+    $('#conteudo').append(seletor, secaoExemplos, secaoElementos, blocoCola, blocoDicas);
     $('#acoes').append(
         criarBotao('Limpar', 'botao', () => {
+            ajudaLivre.limpar();
             codigoLivre[linguagemLivre] = '';
             editor.codigo = '';
             salvarRascunhoLivre(linguagemLivre, '');
@@ -765,11 +745,12 @@ function abrirModoLivre(lingInicial = 'js') {
     );
 
     trocarLinguagemLivre(linguagemLivre, { salvarAtual: false });
-    falar('Aqui `index.html`, `style.css` e `script.js` são **um projeto só**! O que você muda em uma aba continua valendo nas outras.');
+    falar('Aqui `index.html`, `style.css` e `script.js` são **um projeto só**! Selecione um trecho ou clique numa linha do editor para eu explicar o que ela faz.');
 }
 
 function executarLivre({ passoAPasso = false } = {}) {
     clearTimeout(relogioPreview);
+    ajudaLivre.interromper();
     limparConsole();
     codigoLivre[linguagemLivre] = editor.codigo;
     salvarRascunhoLivre(linguagemLivre, editor.codigo);

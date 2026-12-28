@@ -254,7 +254,7 @@ export async function criarEditorCodeMirror(lugar, {
                 if (!silenciar && update.docChanged) {
                     aoMudar?.(update.state.doc.toString());
                 }
-                if (aoCursor && (update.selectionSet || update.docChanged)) {
+                if (!silenciar && aoCursor && (update.selectionSet || update.docChanged)) {
                     const { from, to } = update.state.selection.main;
                     const selecao = from !== to ? update.state.sliceDoc(from, to) : '';
                     const linha = update.state.doc.lineAt(from).text;

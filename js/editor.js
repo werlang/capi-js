@@ -71,10 +71,11 @@ export class Editor {
         this.#folha.append(this.#pintura, this.#campo, this.#calha);
         lugar.append(this.#folha);
 
-        this.#campo.addEventListener('input', () => {
+        this.#campo.addEventListener('input', evento => {
             this.#moverPontos(this.#campo.value);
             this.#pintar();
             aoMudar(this.codigo);
+            avisarCursor(evento);
         });
         this.#campo.addEventListener('keydown', evento => {
             if ((evento.ctrlKey || evento.metaKey) && evento.key === 'Enter') {
@@ -96,8 +97,9 @@ export class Editor {
             }
         });
         this.#campo.addEventListener('blur', () => { this.#soltarTab = false; });
-        const avisarCursor = () => {
+        const avisarCursor = evento => {
             if (!this.#aoCursor) return;
+            if (evento.type === 'keyup' && evento.key === 'Enter' && (evento.ctrlKey || evento.metaKey)) return;
             const inicio = this.#campo.selectionStart ?? 0;
             const fim = this.#campo.selectionEnd ?? inicio;
             const valor = this.#campo.value;
